@@ -1,0 +1,14 @@
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Dashboard from '../admin/Dashboard';
+
+const AdminRoutes = () => {
+  return (
+    <Routes>
+      <Route path="/dashboard" element={<Dashboard />} />
+      {/* Add more admin routes here */}
+    </Routes>
+  );
+};
+
+export default AdminRoutes;
