@@ -1,0 +1,223 @@
+from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+from rest_framework.test import APITestCase
+from rest_framework import status
+from .models import Game, Ticket, Winner, Gift
+from cores.constants import GAME_RULES, GIFT_RANGES
+
+User = get_user_model()
+
+
+class GameModelTest(TestCase):
+    def setUp(self):
+        self.game = Game.objects.create(game_date=timezone.now().date())
+
+    def test_game_creation(self):
+        self.assertEqual(self.game.status, 'active')
+        self.assertIsNone(self.game.drawn_numbers)
+
+    def test_draw_numbers(self):
+        self.game.draw_numbers()
+        self.assertEqual(self.game.status, 'completed')
+        self.assertIsNotNone(self.game.drawn_numbers)
+        self.assertEqual(len(self.game.drawn_numbers), GAME_RULES['draw_count'])
+
+
+class TicketModelTest(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin',
+            email='admin@test.com',
+            password='admin123',
+            role='ADMIN',
+            phone_number='1234567890'
+        )
+        self.agent = User.objects.create_user(
+            username='agent',
+            email='agent@test.com',
+            password='agent123',
+            role='AGENT',
+            phone_number='1122334455',
+            supervisor=self.admin
+        )
+        self.game = Game.objects.create(game_date=timezone.now().date())
+
+    def test_ticket_creation_valid(self):
+        ticket = Ticket.objects.create(
+            agent=self.agent,
+            external_ticket_number='EXT123',
+            numbers=[1, 2, 3, 4],
+            stake=7.5,
+            game=self.game
+        )
+        self.assertEqual(ticket.external_ticket_number, 'EXT123')
+
+    def test_ticket_invalid_numbers_count(self):
+        with self.assertRaises(Exception):
+            Ticket.objects.create(
+                agent=self.agent,
+                external_ticket_number='EXT123',
+                numbers=[1, 2, 3],  # Only 3 numbers
+                stake=7.5,
+                game=self.game
+            )
+
+    def test_ticket_invalid_stake(self):
+        with self.assertRaises(Exception):
+            Ticket.objects.create(
+                agent=self.agent,
+                external_ticket_number='EXT123',
+                numbers=[1, 2, 3, 4],
+                stake=5.0,  # Invalid stake
+                game=self.game
+            )
+
+
+class WinnerModelTest(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin',
+            email='admin@test.com',
+            password='admin123',
+            role='ADMIN',
+            phone_number='1234567890'
+        )
+        self.agent = User.objects.create_user(
+            username='agent',
+            email='agent@test.com',
+            password='agent123',
+            role='AGENT',
+            phone_number='1122334455',
+            supervisor=self.admin
+        )
+        self.game = Game.objects.create(game_date=timezone.now().date())
+        self.gift = Gift.objects.create(range='C', name='Test Gift C', stock_quantity=10)
+        self.ticket = Ticket.objects.create(
+            agent=self.agent,
+            external_ticket_number='EXT123',
+            numbers=[1, 2, 3, 4],
+            stake=7.5,
+            game=self.game
+        )
+
+    def test_winner_creation(self):
+        winner = Winner.objects.create(
+            ticket=self.ticket,
+            prize_amount=22.5,
+            matches_count=2
+        )
+        self.assertIsNotNone(winner.gift)  # Gift should be assigned
+        self.assertEqual(winner.gift.range, 'C')  # Stake 7.5 is in C range
+        self.assertFalse(winner.gift_claimed)
+
+
+class GameAPITest(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin',
+            email='admin@test.com',
+            password='admin123',
+            role='ADMIN',
+            phone_number='1234567890'
+        )
+        self.agent = User.objects.create_user(
+            username='agent',
+            email='agent@test.com',
+            password='agent123',
+            role='AGENT',
+            phone_number='1122334455',
+            supervisor=self.admin
+        )
+        self.game = Game.objects.create(game_date=timezone.now().date())
+
+    def test_draw_numbers(self):
+        self.client.force_authenticate(user=self.admin)
+        url = f'/api/games/games/{self.game.id}/draw_numbers/'
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.game.refresh_from_db()
+        self.assertEqual(self.game.status, 'completed')
+
+
+class TicketAPITest(APITestCase):
+    def setUp(self):
+        from quotas.models import Quota
+        self.admin = User.objects.create_user(
+            username='admin',
+            email='admin@test.com',
+            password='admin123',
+            role='ADMIN',
+            phone_number='1234567890'
+        )
+        self.agent = User.objects.create_user(
+            username='agent',
+            email='agent@test.com',
+            password='agent123',
+            role='AGENT',
+            phone_number='1122334455',
+            supervisor=self.admin
+        )
+        self.game = Game.objects.create(game_date=timezone.now().date())
+        # Create quota for day 1
+        Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})
+
+    def test_create_ticket(self):
+        self.client.force_authenticate(user=self.agent)
+        url = '/api/games/tickets/'
+        data = {
+            'external_ticket_number': 'EXT123',
+            'numbers': [1, 2, 3, 4],
+            'stake': 7.5,
+            'game': self.game.id
+        }
+        response = self.client.post(url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+
+class WinnerAPITest(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='admin',
+            email='admin@test.com',
+            password='admin123',
+            role='ADMIN',
+            phone_number='1234567890'
+        )
+        self.agent = User.objects.create_user(
+            username='agent',
+            email='agent@test.com',
+            password='agent123',
+            role='AGENT',
+            phone_number='1122334455',
+            supervisor=self.admin
+        )
+        self.game = Game.objects.create(game_date=timezone.now().date())
+        self.gift = Gift.objects.create(range='C', name='Test Gift C', stock_quantity=10)
+        self.ticket = Ticket.objects.create(
+            agent=self.agent,
+            external_ticket_number='EXT123',
+            numbers=[1, 2, 3, 4],
+            stake=7.5,
+            game=self.game
+        )
+        self.winner = Winner.objects.create(
+            ticket=self.ticket,
+            prize_amount=22.5,
+            matches_count=2
+        )
+
+    def test_claim_gift(self):
+        self.client.force_authenticate(user=self.admin)
+        url = f'/api/games/winners/{self.winner.id}/claim_gift/'
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.winner.refresh_from_db()
+        self.assertTrue(self.winner.gift_claimed)
+
+    def test_unclaimed_gifts(self):
+        self.client.force_authenticate(user=self.admin)
+        url = '/api/games/winners/unclaimed/'
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
