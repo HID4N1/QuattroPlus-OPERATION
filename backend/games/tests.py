@@ -159,7 +159,7 @@ class TicketAPITest(APITestCase):
             supervisor=self.admin
         )
         self.game = Game.objects.create(game_date=timezone.now().date())
-        # Create quota for day 1
+        # Create quota for day 1 (assuming test runs on day 1 or we mock it)
         Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})
 
     def test_create_ticket(self):
@@ -173,6 +173,9 @@ class TicketAPITest(APITestCase):
         }
         response = self.client.post(url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        # Check that ticket was created with agent set
+        ticket = Ticket.objects.get(external_ticket_number='EXT123')
+        self.assertEqual(ticket.agent, self.agent)
 
 
 class WinnerAPITest(APITestCase):

@@ -28,5 +28,5 @@ urlpatterns = [
 
     # User profile endpoints
     path('auth/profile/', ProfileView.as_view(), name='user-profile'),
-    path('auth/register/', RegisterView.as_view(), name='user-register'),
+    path('auth/register/', RegisterView.as_view(), name='user-register'),  
 ]
