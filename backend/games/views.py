@@ -10,6 +10,7 @@ from cores.exceptions import GameRuleViolationError, InsufficientQuotaError, Age
 from cores.constants import GAME_RULES, GIFT_RANGES, AGENT_LIMITS
 from quotas.models import Quota
 from users.permessions import IsAdminOrSupervisor
+from analytics.models import GiftClaim, GiftStockHistory
 
 class GameViewSet(viewsets.ModelViewSet):
     queryset = Game.objects.all()
@@ -30,21 +31,9 @@ class GameViewSet(viewsets.ModelViewSet):
             for ticket in tickets:
                 matches = len(set(ticket.numbers) & set(game.drawn_numbers))
                 if matches >= GAME_RULES['min_matches']:
-                    # Calculate prize based on matches and stake
-                    multiplier = 1.0  # Default multiplier
-                    if matches == 2:
-                        multiplier = 3.0
-                    elif matches == 3:
-                        multiplier = 7.0
-                    elif matches == 4:
-                        multiplier = 15.0
-
-                    prize_amount = ticket.stake * multiplier
-
                     # Create winner
                     Winner.objects.create(
                         ticket=ticket,
-                        prize_amount=prize_amount,
                         matches_count=matches
                     )
 
@@ -117,6 +106,22 @@ class WinnerViewSet(viewsets.ModelViewSet):
         winner.gift.stock_quantity -= 1
         winner.gift.save()
         winner.save()
+
+        # Track claim in analytics
+        GiftClaim.objects.create(
+            winner=winner,
+            claimed_at=winner.claimed_at,
+            gift_name=winner.gift.name,
+            gift_range=winner.gift.range
+        )
+
+        # Track stock change
+        GiftStockHistory.objects.create(
+            gift=winner.gift,
+            change_amount=-1,
+            reason='claim'
+        )
+
         serializer = self.get_serializer(winner)
         return Response(serializer.data)
 

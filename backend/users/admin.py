@@ -21,7 +21,7 @@ class CustomUserAdmin(UserAdmin):
     ordering = ('username',)
 
     fieldsets = UserAdmin.fieldsets + (
-        ('Additional Info', {'fields': ('role', 'phone_number', 'point_of_sale', 'supervisor')}),
+        ('Additional Info', {'fields': ('role', 'phone_number', 'point_of_sale', 'supervisor', 'supervised_pos')}),
     )
 
     def get_queryset(self, request):

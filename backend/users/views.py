@@ -61,7 +61,9 @@ class UserViewSet(viewsets.ModelViewSet):
         """
         List all supervisors (admin only).
         """
-        supervisors = CustomUser.objects.filter(role='SUPERVISOR')
+        supervisors = CustomUser.objects.filter(role='SUPERVISOR').annotate(
+            agents_count=models.Count('agents')
+        )
         serializer = self.get_serializer(supervisors, many=True)
         return Response(serializer.data)
 
@@ -85,7 +87,33 @@ class UserViewSet(viewsets.ModelViewSet):
 class PointOfSaleViewSet(viewsets.ModelViewSet):
     """
     ViewSet for managing Points of Sale.
+    Admins can manage all, supervisors can view POS assigned to their agents.
     """
-    queryset = PointOfSale.objects.all()
     serializer_class = PointOfSaleSerializer
-    permission_classes = [IsAdmin]  # Only admins can manage POS
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        """
+        Filter queryset based on user's role.
+        """
+        user = self.request.user
+        if user.role == 'ADMIN':
+            return PointOfSale.objects.all()
+        elif user.role == 'SUPERVISOR':
+            # Supervisors see POS assigned to them by admin
+            return user.supervised_pos.all()
+        elif user.role == 'AGENT':
+            # Agents see their own POS
+            return PointOfSale.objects.filter(agents=user).distinct()
+        return PointOfSale.objects.none()
+
+    def get_permissions(self):
+        """
+        Set permissions for create/update/delete actions based on user role.
+        Only admins can modify POS.
+        """
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            self.permission_classes = [IsAuthenticated, IsAdmin]
+        else:
+            self.permission_classes = [IsAuthenticated]
+        return super().get_permissions()

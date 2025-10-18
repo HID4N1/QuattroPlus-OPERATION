@@ -29,10 +29,13 @@ class Ticket(BaseModel):
     Model representing a ticket purchased by an agent for a player using external ticket info.
     """
     agent = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='tickets')
-    external_ticket_number = models.CharField(max_length=20)  # Ticket number from external game for player identification
+    external_ticket_number = models.CharField(max_length=20, unique=True)  # Ticket number from external game for player identification
     numbers = models.JSONField()  # List of numbers selected by agent for our game
     stake = models.DecimalField(max_digits=10, decimal_places=2)  # Price from external ticket
     game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name='tickets')
+
+    class Meta:
+        pass
 
     def clean(self):
         # Validate numbers count
@@ -70,7 +73,6 @@ class Winner(BaseModel):
     Model representing a winner.
     """
     ticket = models.OneToOneField(Ticket, on_delete=models.CASCADE, related_name='winner')
-    prize_amount = models.DecimalField(max_digits=10, decimal_places=2)
     matches_count = models.IntegerField()
     gift = models.ForeignKey(Gift, on_delete=models.CASCADE, null=True, blank=True)
     gift_claimed = models.BooleanField(default=False)
@@ -104,4 +106,4 @@ class Winner(BaseModel):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Winner: {self.ticket.agent.username} - Prize: {self.prize_amount}"
+        return f"Winner: {self.ticket.agent.username} - Gift: {self.gift.name if self.gift else 'None'}"

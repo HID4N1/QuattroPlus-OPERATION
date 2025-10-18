@@ -1,13 +1,98 @@
-import React from "react";
-
+import React, { useEffect, useState } from 'react';
+import AnalyticsService from '../services/AnalyticsService';
+import BarGraphWinnersperPOS from '../components/BarGraphWinnersperPOS';
+import BarGraphWinnersRanges from '../components/BarGraphWinnersRanges';
+import CourbeGraphWinnersByDate from '../components/CourbeGraphWinnersByDate';
+import PieGraphTotalPlays from '../components/PieGraphTotalPlays';
+import StatsCard from '../components/StatsCard';
+import AgentList from '../components/AgentList';
+import Header from '../components/Header';
+import '../styles/Dashboard.css';
 
 const Dashboard = () => {
-    return (
-        <div>
-        <h1>Supervisor Dashboard</h1>
-        <p>Welcome to the supervisor dashboard. Here you can oversee operations, manage teams, and monitor performance.</p>
-        </div>
-    );
+  const [data, setData] = useState({
+    winnersPerPOS: [],
+    winnersPerRange: [],
+    winnersPerDay: [],
+    posStatistics: [],
+    totalPlays: [],
+    giftClaims: [],
+    giftStockLevels: [],
+    giftStockHistory: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-}
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const stats = await AnalyticsService.getAllStatistics();
+        setData(stats);
+      } catch (err) {
+        setError('Failed to load analytics data');
+        console.error('Error fetching data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return <div className="p-6">Loading...</div>;
+  }
+
+  if (error) {
+    return <div className="p-6">Error: {error}</div>;
+  }
+
+  return (
+    <div className="dashboard-container">
+      <Header />
+      <div className="p-6 pt-24">
+        <h1 className="text-3xl font-bold mb-6">Supervisor Dashboard</h1>
+
+        <div className="dashboard-main">
+          {/* Stats Cards at the top */}
+          <div className="stats-section">
+            <div className="stats-cards-container">
+              <StatsCard title="My Winners" value={data.winnersPerPOS.reduce((sum, item) => sum + item.winners_count, 0)} />
+              <StatsCard title="My Plays" value={data.totalPlays.reduce((sum, item) => sum + item.total_plays, 0)} />
+              <StatsCard title="My POS" value={data.posStatistics.length} />
+              <StatsCard title="My Gift Stock" value={data.giftStockLevels.reduce((sum, item) => sum + item.stock_quantity, 0)} />
+            </div>
+          </div>
+
+          {/* Charts and Lists side by side */}
+          <div className="charts-and-lists">
+            {/* Charts */}
+            <div className="charts-section">
+              <div className="charts-container">
+                <div className="chart-card">
+                  <BarGraphWinnersperPOS data={data.winnersPerPOS} />
+                </div>
+                <div className="chart-card">
+                  <BarGraphWinnersRanges data={data.winnersPerRange} />
+                </div>
+                <div className="chart-card">
+                  <CourbeGraphWinnersByDate data={data.winnersPerDay} />
+                </div>
+                <div className="chart-card">
+                  <PieGraphTotalPlays data={data.totalPlays} />
+                </div>
+              </div>
+            </div>
+
+            {/* Agent List */}
+            <div className="lists-section">
+              <AgentList />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default Dashboard;

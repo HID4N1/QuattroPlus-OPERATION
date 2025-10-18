@@ -1,0 +1,497 @@
+[
+{
+  "model": "users.pointofsale",
+  "pk": 1,
+  "fields": {
+    "name": "POS 1",
+    "adress": "Address 1"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 2,
+  "fields": {
+    "name": "POS 2",
+    "adress": "Address 2"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 3,
+  "fields": {
+    "name": "POS 3",
+    "adress": "Address 3"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 4,
+  "fields": {
+    "name": "POS 4",
+    "adress": "Address 4"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 5,
+  "fields": {
+    "name": "POS 5",
+    "adress": "Address 5"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 6,
+  "fields": {
+    "name": "POS 6",
+    "adress": "Address 6"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 7,
+  "fields": {
+    "name": "POS 7",
+    "adress": "Address 7"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 8,
+  "fields": {
+    "name": "POS 8",
+    "adress": "Address 8"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 9,
+  "fields": {
+    "name": "POS 9",
+    "adress": "Address 9"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 10,
+  "fields": {
+    "name": "POS 10",
+    "adress": "Address 10"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 11,
+  "fields": {
+    "name": "POS 11",
+    "adress": "Address 11"
+  }
+},
+{
+  "model": "users.pointofsale",
+  "pk": 12,
+  "fields": {
+    "name": "POS 12",
+    "adress": "Address 12"
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$870000$MxVp841nFyYiJCoXIh6bCq$iavErVZfKPS61/G1vF19O7Xec8PKj369iFHIb651GvE=",
+    "last_login": null,
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "ADMIN",
+    "phone_number": "1234567890",
+    "plain_password": "admin123",
+    "point_of_sale": null,
+    "supervisor": null,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$d5BT1dCBaVOhQFFkvAVTZC$9rESII4Xe/GYmZdY4X1KRC61tt5WyiUxtzKqfwsazU0=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "supervisor1",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "SUPERVISOR",
+    "phone_number": "1111111111",
+    "plain_password": "password",
+    "point_of_sale": null,
+    "supervisor": null,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$8gxhw5aI5K6topfrACgbCc$1cQIgoNR30mv0TjsSx+lm96r8VKwTRJUkLWYlZpC3t4=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "supervisor2",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "SUPERVISOR",
+    "phone_number": "2222222222",
+    "plain_password": "password",
+    "point_of_sale": null,
+    "supervisor": null,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": [
+      5,
+      6,
+      7,
+      8
+    ]
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 4,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$ThmN0eIzgLII2KLkEUH2pq$Qr11lJgbWI1deB3ZwYBwg61vdH16XA8IQVZVb8kghkY=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "supervisor3",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "SUPERVISOR",
+    "phone_number": "3333333333",
+    "plain_password": "password",
+    "point_of_sale": null,
+    "supervisor": null,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": [
+      9,
+      10,
+      11,
+      12
+    ]
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 5,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$U8sw3CnuzOBt33yzkdMJwZ$xbZikik9Xbyoa8eTcwvyDiAnzrUNauRiYxizcMtud+U=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent1_sup1",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "1111111112",
+    "plain_password": "password",
+    "point_of_sale": 1,
+    "supervisor": 2,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 6,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$wS6MzxjdW9gxVZfWAXneaW$EyqxlwPsX6j2gov0YYwwEdrQjJLAakGHWEolWALMM84=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent2_sup1",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "1111111113",
+    "plain_password": "password",
+    "point_of_sale": 2,
+    "supervisor": 2,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 7,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$9J3MWnhE8Kxas8pCQB2gJX$BZSu0ml7H9pO0Rrr8ZMcoGxByJAXZHnZ1NuW+oUW1QU=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent3_sup1",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "1111111114",
+    "plain_password": "password",
+    "point_of_sale": 3,
+    "supervisor": 2,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 8,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$wpNmRYR6Hfd1eCs1hfv8yI$VPU+zpvgZySp/TctY9bFc/iPG5FpBOB4KKAM4TFsDOE=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent4_sup1",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "1111111115",
+    "plain_password": "password",
+    "point_of_sale": 4,
+    "supervisor": 2,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 9,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$ygILdLtFZT4Lao4oqw52q4$tRg4JM4la+7PeljtjOTVOqMHtMxa4vBvOWWpHcZhvDY=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent1_sup2",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "2222222223",
+    "plain_password": "password",
+    "point_of_sale": 5,
+    "supervisor": 3,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 10,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$HLRgREJtJnGI1DuHN7CXkC$HU2EN4akFU8ukcbpbPi5PHOI1RmLsYD+YoN+BicyqFI=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent2_sup2",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "2222222224",
+    "plain_password": "password",
+    "point_of_sale": 6,
+    "supervisor": 3,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 11,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$WU5u4Ed8hoaC66lMHC2rOG$svAv690YXYUjhNs6s4zrjpCwABm+bomny+LTk0zy0zY=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent3_sup2",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "2222222225",
+    "plain_password": "password",
+    "point_of_sale": 7,
+    "supervisor": 3,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 12,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$4WQoZ7uarqIoDP90nH0Z64$aK+vA1rWymNVC1d7QiCuOM9oEcwUJVajJ0i0WGhaKXc=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent4_sup2",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "2222222226",
+    "plain_password": "password",
+    "point_of_sale": 8,
+    "supervisor": 3,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 13,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$sfhKamekMO5vWTP5f5gw1J$VrRYPHDBHLVMUcwkVmLqGiRy9X4EC4/oqz0XTf4mw4Q=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent1_sup3",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "3333333334",
+    "plain_password": "password",
+    "point_of_sale": 9,
+    "supervisor": 4,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 14,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$JJ3YumfEnsPNbKL8tES8g5$4Q+DzzwjLyHuXUnlob+gTNzoLs3bp6K4vRazI37GiVo=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent2_sup3",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "3333333335",
+    "plain_password": "password",
+    "point_of_sale": 10,
+    "supervisor": 4,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 15,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$tspH3EA3q6Rir4ygmBY3FV$Vo9fL8nO2wgmoavRvd2CL8nwz/a7ITLluM5rbe6S9Sg=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent3_sup3",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "3333333336",
+    "plain_password": "password",
+    "point_of_sale": 11,
+    "supervisor": 4,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+},
+{
+  "model": "users.customuser",
+  "pk": 16,
+  "fields": {
+    "password": "pbkdf2_sha256$1000000$jMIdYu8qhH7NzF7JabUt4E$ReX5irt6nl4LnKLLW99SI3qP+ykmb7Itd1O5Q510Guo=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "agent4_sup3",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2025-10-16T00:00:00Z",
+    "role": "AGENT",
+    "phone_number": "3333333337",
+    "plain_password": "password",
+    "point_of_sale": 12,
+    "supervisor": 4,
+    "groups": [],
+    "user_permissions": [],
+    "supervised_pos": []
+  }
+}
+]

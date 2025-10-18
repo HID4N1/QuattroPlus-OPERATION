@@ -21,7 +21,7 @@ class GiftAdmin(admin.ModelAdmin):
 
 @admin.register(Winner)
 class WinnerAdmin(admin.ModelAdmin):
-    list_display = ('ticket', 'prize_amount', 'matches_count', 'gift', 'gift_claimed', 'claimed_at', 'created_at')
+    list_display = ('ticket', 'matches_count', 'gift', 'gift_claimed', 'claimed_at', 'created_at')
     list_filter = ('matches_count', 'gift__range', 'gift_claimed', 'created_at')
     search_fields = ('ticket__agent__username', 'ticket__external_ticket_number')
     readonly_fields = ('gift',)

@@ -41,6 +41,7 @@ class WinnerSerializer(serializers.ModelSerializer):
         if obj.gift:
             return {
                 'name': obj.gift.name,
-                'range': obj.gift.range
+                'range': obj.gift.range,
+                'stock_quantity': obj.gift.stock_quantity
             }
         return None

@@ -35,7 +35,10 @@ class CustomTokenObtainPairView(TokenObtainPairView):
         if user:
             # Use the parent class to generate tokens
             request.data['username'] = user.username
-            return super().post(request, *args, **kwargs)
+            response = super().post(request, *args, **kwargs)
+            # Add role to response
+            response.data['role'] = user.role
+            return response
         else:
             return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
 

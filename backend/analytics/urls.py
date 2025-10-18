@@ -1,9 +1,13 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-
-# Placeholder for analytics app URLs
-router = DefaultRouter()
+from django.urls import path
+from .views import WinnersPerPOSView, WinnersPerRangeView, WinnersPerDayView, POSStatisticsView, TotalPlaysView, GiftClaimsView, GiftStockLevelsView, GiftStockHistoryView
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('winners-per-pos/', WinnersPerPOSView.as_view(), name='winners-per-pos'),
+    path('winners-per-range/', WinnersPerRangeView.as_view(), name='winners-per-range'),
+    path('winners-per-day/', WinnersPerDayView.as_view(), name='winners-per-day'),
+    path('pos-statistics/', POSStatisticsView.as_view(), name='pos-statistics'),
+    path('total-plays/', TotalPlaysView.as_view(), name='total-plays'),
+    path('gift-claims/', GiftClaimsView.as_view(), name='gift-claims'),
+    path('gift-stock-levels/', GiftStockLevelsView.as_view(), name='gift-stock-levels'),
+    path('gift-stock-history/', GiftStockHistoryView.as_view(), name='gift-stock-history'),
 ]

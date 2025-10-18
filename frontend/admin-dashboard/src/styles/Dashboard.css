@@ -1,0 +1,139 @@
+/* CSS Variables for maintainability */
+:root {
+  --primary-bg: #ffffff;
+  --secondary-bg: #f9fafb;
+  --shadow-light: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --border-radius: 0.5rem;
+  --gap-small: 1rem;
+  --gap-medium: 1.5rem;
+  --gap-large: 2rem;
+  --padding-card: 1.5rem;
+  --margin-main: 1rem;
+}
+
+
+.dashboard-container {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--secondary-bg);
+  color: #333;
+  margin-top: 70px;
+  padding: 0;
+}
+
+.stats-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--gap-medium);
+  margin-bottom: var(--gap-medium);
+}
+
+.charts-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--gap-large);
+  padding: var(--gap-small);
+}
+
+.chart-card {
+  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--secondary-bg) 100%);
+  padding: var(--padding-card);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-light);
+  margin-bottom: var(--gap-small);
+}
+
+.chart-card:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+/* Chart wrapper styles for enhanced graph appearance */
+.chart-wrapper {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: var(--shadow-light);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  background: var(--primary-bg);
+}
+
+.chart-wrapper canvas {
+  max-height: 400px;
+}
+
+/* New layout styles */
+.dashboard-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-large);
+  margin: var(--margin-main);
+}
+
+.stats-section {
+  /* Stats at the top */
+  margin-bottom: var(--gap-small);
+}
+
+.charts-and-lists {
+  display: flex;
+  gap: var(--gap-large);
+  flex-wrap: wrap;
+}
+
+.charts-section {
+  flex: 2;
+  min-width: 500px;
+}
+
+.lists-section {
+  flex: 1;
+  min-width: 250px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-large);
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .charts-section {
+    min-width: 400px;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-main {
+    margin: calc(var(--margin-main) / 2);
+    gap: var(--gap-small);
+  }
+
+  .charts-and-lists {
+    flex-direction: column;
+    gap: var(--gap-small);
+  }
+
+  .charts-section,
+  .lists-section {
+    min-width: unset;
+  }
+
+  .charts-container {
+    grid-template-columns: 1fr;
+    gap: var(--gap-small);
+    padding: calc(var(--gap-small) / 2);
+  }
+
+  .chart-card {
+    padding: var(--gap-medium);
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-cards-container {
+    grid-template-columns: 1fr;
+    gap: var(--gap-small);
+  }
+
+  .dashboard-main {
+    margin: calc(var(--margin-main) / 4);
+  }
+}

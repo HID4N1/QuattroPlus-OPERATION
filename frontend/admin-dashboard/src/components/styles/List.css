@@ -1,0 +1,164 @@
+/* List.css - Styles for AgentList and SupervisorList components */
+
+.list-container {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.list-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0;
+}
+
+.list-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 8rem;
+}
+
+.list-spinner {
+  animation: spin 1s linear infinite;
+  border-radius: 9999px;
+  height: 2rem;
+  width: 2rem;
+  border-bottom: 2px solid #2563eb;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.list-error {
+  color: #dc2626;
+  text-align: center;
+}
+
+.list-table-container {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.list-table {
+  min-width: 100%;
+  table-layout: fixed;
+}
+
+.list-table thead th {
+  padding: 0.5rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background-color: #f9fafb;
+}
+
+.list-table tbody {
+  background-color: white;
+}
+
+.list-table tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.list-table tbody tr:hover {
+  background-color: #f9fafb;
+  position: relative;
+}
+
+.user-row:hover .user-card {
+  display: block;
+}
+
+.list-table tbody td {
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  color: #111827;
+}
+
+.list-empty {
+  text-align: center;
+  padding: 1rem 0;
+  color: #6b7280;
+}
+
+/* Action buttons */
+.list-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.btn-edit,
+.btn-delete {
+  padding: 0.25rem 0.5rem;
+  border: none;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.btn-edit {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.btn-edit:hover {
+  background-color: #2563eb;
+}
+
+.btn-delete {
+  background-color: #dc2626;
+  color: white;
+}
+
+.btn-delete:hover {
+  background-color: #b91c1c;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .list-container {
+    padding: 1rem;
+  }
+
+  .list-table-container {
+    font-size: 0.875rem;
+  }
+
+  .list-table thead th,
+  .list-table tbody td {
+    padding: 0.5rem;
+  }
+
+  .list-actions {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .btn-edit,
+  .btn-delete {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.875rem;
+  }
+}
