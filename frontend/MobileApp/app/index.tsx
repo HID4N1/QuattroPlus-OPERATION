@@ -1,15 +1,12 @@
-import { Text, View } from "react-native";
+import { useEffect } from 'react';
+import { router } from 'expo-router';
 
 export default function Index() {
-  return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <Text>Edit app/index.tsx to edit this screen.</Text>
-    </View>
-  );
+  useEffect(() => {
+    setTimeout(() => {
+      router.replace('/screens/Login');
+    }, 0);
+  }, []);
+
+  return null;
 }

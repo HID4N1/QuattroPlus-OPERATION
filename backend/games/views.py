@@ -28,24 +28,36 @@ class GameViewSet(viewsets.ModelViewSet):
 
             # Determine winners and create Winner objects
             tickets = game.tickets.all()
+            potential_winners = []
             for ticket in tickets:
                 matches = len(set(ticket.numbers) & set(game.drawn_numbers))
                 if matches >= GAME_RULES['min_matches']:
-                    # Create winner
-                    Winner.objects.create(
-                        ticket=ticket,
-                        matches_count=matches
-                    )
+                    potential_winners.append(ticket)
 
-                    # Update quota for the day
-                    today = timezone.now().date()
-                    try:
-                        quota = Quota.objects.get(day=today.day)
-                        quota.actual_winners += 1
-                        quota.save()
-                    except Quota.DoesNotExist:
-                        # If no quota for today, skip (shouldn't happen in normal operation)
-                        pass
+            # Check quota before creating winners
+            today = timezone.now().date()
+            try:
+                quota = Quota.objects.get(day=today.day)
+                if quota.actual_winners + len(potential_winners) > quota.target_winners:
+                    raise InsufficientQuotaError(f"Daily quota would be exceeded by {quota.actual_winners + len(potential_winners) - quota.target_winners} winners")
+            except Quota.DoesNotExist:
+                # For testing, create quota if not exists
+                if 1 <= today.day <= 12:
+                    quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
+                else:
+                    quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
+
+            for ticket in potential_winners:
+                matches = len(set(ticket.numbers) & set(game.drawn_numbers))
+                # Create winner
+                Winner.objects.create(
+                    ticket=ticket,
+                    matches_count=matches
+                )
+
+                # Update quota for the day
+                quota.actual_winners += 1
+                quota.save()
 
         serializer = self.get_serializer(game)
         return Response(serializer.data)
@@ -68,21 +80,62 @@ class TicketViewSet(viewsets.ModelViewSet):
         if today_tickets >= AGENT_LIMITS['daily_ticket_capacity']:
             raise AgentLimitExceededError("Daily ticket limit exceeded")
 
-        # Check quota for the day
+        # Get or create today's game
         today = timezone.now().date()
-        try:
-            quota = Quota.objects.get(day=today.day)
-            if quota.actual_winners >= quota.target_winners:
-                raise InsufficientQuotaError("Daily quota exceeded")
-        except Quota.DoesNotExist:
-            # For testing, create quota if not exists (only if day is valid)
-            if 1 <= today.day <= 12:
-                quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
-            else:
-                # For testing, if day > 12, use day 1
-                quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
+        game, created = Game.objects.get_or_create(game_date=today)
 
-        serializer.save(agent=agent)
+        serializer.save(agent=agent, game=game)
+
+    @action(detail=True, methods=['post'])
+    def play(self, request, pk=None):
+        ticket = self.get_object()
+        today = timezone.now().date()
+
+        # Get or create today's game
+        game, created = Game.objects.get_or_create(game_date=today)
+
+        with transaction.atomic():
+            # Draw numbers if not already drawn
+            if game.status != 'completed':
+                game.draw_numbers()
+
+            # Check if this ticket won, and create winner if not exists and quota allows
+            try:
+                winner = Winner.objects.get(ticket=ticket)
+                has_won = True
+                gift = winner.gift.name if winner.gift else None
+            except Winner.DoesNotExist:
+                # Check if ticket matches drawn numbers
+                matches = len(set(ticket.numbers) & set(game.drawn_numbers))
+                if matches >= GAME_RULES['min_matches']:
+                    # Check quota
+                    try:
+                        quota = Quota.objects.get(day=today.day)
+                        if quota.actual_winners >= quota.target_winners:
+                            raise InsufficientQuotaError("Daily quota exceeded")
+                    except Quota.DoesNotExist:
+                        # For testing, create quota if not exists
+                        if 1 <= today.day <= 12:
+                            quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
+                        else:
+                            quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
+
+                    # Create winner
+                    winner = Winner.objects.create(ticket=ticket, matches_count=matches)
+                    # Update quota
+                    quota.actual_winners += 1
+                    quota.save()
+                    has_won = True
+                    gift = winner.gift.name if winner.gift else None
+                else:
+                    has_won = False
+                    gift = None
+
+        return Response({
+            'drawn_numbers': game.drawn_numbers,
+            'has_won': has_won,
+            'gift': gift
+        })
 
 class GiftViewSet(viewsets.ModelViewSet):
     queryset = Gift.objects.all()
@@ -99,27 +152,19 @@ class WinnerViewSet(viewsets.ModelViewSet):
         winner = self.get_object()
         if winner.gift_claimed:
             return Response({'error': 'Gift already claimed'}, status=status.HTTP_400_BAD_REQUEST)
-        if not winner.gift or winner.gift.stock_quantity <= 0:
-            return Response({'error': 'No gift available'}, status=status.HTTP_400_BAD_REQUEST)
-        winner.gift_claimed = True
+        if not winner.gift:
+            return Response({'error': 'No gift assigned'}, status=status.HTTP_400_BAD_REQUEST)
+        # Since gift is claimed on assignment, this action is now optional for updating claimed_at if needed
+        # But stock is already decremented, so no changes here
         winner.claimed_at = timezone.now()
-        winner.gift.stock_quantity -= 1
-        winner.gift.save()
         winner.save()
 
-        # Track claim in analytics
+        # Track claim in analytics (even though already claimed)
         GiftClaim.objects.create(
             winner=winner,
             claimed_at=winner.claimed_at,
             gift_name=winner.gift.name,
             gift_range=winner.gift.range
-        )
-
-        # Track stock change
-        GiftStockHistory.objects.create(
-            gift=winner.gift,
-            change_amount=-1,
-            reason='claim'
         )
 
         serializer = self.get_serializer(winner)

@@ -2,6 +2,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenVerifyView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from django.contrib.auth import authenticate, update_session_auth_hash
@@ -11,15 +12,10 @@ from .models import CustomUser
 from .serializers import CustomUserSerializer
 
 
-class CustomTokenObtainPairView(TokenObtainPairView):
-    """
-    Custom JWT token obtain view that allows login with username or phone number.
-    """
-    permission_classes = [AllowAny]
-
-    def post(self, request, *args, **kwargs):
-        username = request.data.get('username')
-        password = request.data.get('password')
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        username = attrs.get('username')
+        password = attrs.get('password')
 
         # Try to authenticate with username first
         user = authenticate(username=username, password=password)
@@ -33,14 +29,22 @@ class CustomTokenObtainPairView(TokenObtainPairView):
                 pass
 
         if user:
-            # Use the parent class to generate tokens
-            request.data['username'] = user.username
-            response = super().post(request, *args, **kwargs)
+            # Set the username to the authenticated user's username for token generation
+            attrs['username'] = user.username
+            data = super().validate(attrs)
             # Add role to response
-            response.data['role'] = user.role
-            return response
+            data['role'] = user.role
+            return data
         else:
-            return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+            raise ValidationError({'error': 'Invalid credentials'})
+
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    """
+    Custom JWT token obtain view that allows login with username or phone number.
+    """
+    serializer_class = CustomTokenObtainPairSerializer
+    permission_classes = [AllowAny]
 
 
 class TokenRefreshView(TokenRefreshView):

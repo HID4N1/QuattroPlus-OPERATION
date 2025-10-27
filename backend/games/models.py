@@ -1,5 +1,6 @@
 from django.db import models
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 from cores.models import BaseModel
 from cores.constants import GAME_RULES, GIFT_RANGES
 from users.models import CustomUser
@@ -93,6 +94,7 @@ class Winner(BaseModel):
     def assign_gift(self):
         """
         Assign a gift based on the range, if not already assigned.
+        Decrement stock, mark as claimed, and track history.
         """
         if not self.gift:
             gift_range = self.determine_gift_range()
@@ -100,6 +102,19 @@ class Winner(BaseModel):
             gift = Gift.objects.filter(range=gift_range, stock_quantity__gt=0).first()
             if gift:
                 self.gift = gift
+                # Decrement stock immediately
+                gift.stock_quantity -= 1
+                gift.save()
+                # Mark as claimed
+                self.gift_claimed = True
+                self.claimed_at = timezone.now()
+                # Track stock change
+                from analytics.models import GiftStockHistory
+                GiftStockHistory.objects.create(
+                    gift=gift,
+                    change_amount=-1,
+                    reason='assignment'
+                )
 
     def save(self, *args, **kwargs):
         self.assign_gift()

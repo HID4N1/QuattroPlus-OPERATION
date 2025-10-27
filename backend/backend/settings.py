@@ -29,12 +29,23 @@ ALLOWED_HOSTS = [
     'testserver',
     'localhost',
     '127.0.0.1',
-    ]
+    '192.168.100.82', #cafe Oty MY
+    '20.50.10.217', #Emsi
+    '192.168.100.163', #cafe passage
+    '192.168.1.116', #cafe Kandy
+]
 
 # CORS settings
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
+    'http://localhost:8081',  # Expo default port
+    'http://127.0.0.1:8081',
+    'http://192.168.100.82:8081', #cafe Oty MY
+    'http://20.50.10.217:8081', #Emsi
+    'http://192.168.100.163:8081', #cafe passage
+    'http://192.168.1.116:8081', #cafe Kandy
+    
 ]
 
 

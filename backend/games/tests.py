@@ -104,12 +104,13 @@ class WinnerModelTest(TestCase):
     def test_winner_creation(self):
         winner = Winner.objects.create(
             ticket=self.ticket,
-            prize_amount=22.5,
             matches_count=2
         )
         self.assertIsNotNone(winner.gift)  # Gift should be assigned
         self.assertEqual(winner.gift.range, 'C')  # Stake 7.5 is in C range
-        self.assertFalse(winner.gift_claimed)
+        self.assertTrue(winner.gift_claimed)  # Now claimed on creation
+        self.gift.refresh_from_db()  # Refresh to get updated stock
+        self.assertEqual(self.gift.stock_quantity, 9)  # Stock decremented
 
 
 class GameAPITest(APITestCase):
@@ -206,7 +207,6 @@ class WinnerAPITest(APITestCase):
         )
         self.winner = Winner.objects.create(
             ticket=self.ticket,
-            prize_amount=22.5,
             matches_count=2
         )
 
@@ -214,13 +214,13 @@ class WinnerAPITest(APITestCase):
         self.client.force_authenticate(user=self.admin)
         url = f'/api/games/winners/{self.winner.id}/claim_gift/'
         response = self.client.post(url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.winner.refresh_from_db()
-        self.assertTrue(self.winner.gift_claimed)
+        # Since gift is already claimed on creation, this should return 400
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_unclaimed_gifts(self):
         self.client.force_authenticate(user=self.admin)
         url = '/api/games/winners/unclaimed/'
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        # Since gift is claimed on creation, unclaimed should be 0
+        self.assertEqual(len(response.data), 0)
