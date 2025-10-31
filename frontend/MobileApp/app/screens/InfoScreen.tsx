@@ -1,59 +1,69 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, StyleSheet, FlatList, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Image, Animated, Easing, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, FlatList, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Image, Animated, Easing, Alert, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import AnimatedIcon from '../components/AnimatedIcon';
 import NextButton from '../components/NextButton';
+import OcrButton from '../components/OcrButton';
+import Condition from '../components/condition';
 import { colors } from '../theme/colors';
 import { styles } from './InfoScreen.styles';
-
-// Static gifts to display directly
-const availableGifts: string[] = ['Porte-clés', 'Bloc-notes', 'Montre'];
+import { AuthService } from '../services/AuthService';
+import { GiftService, Gift } from '../services/GiftService';
+import { API_BASE_URL } from '../services/config';
+import type { TicketData } from '../services/OcrService';
 
 export default function InfoScreen() {
-  const [ticketNumber, setTicketNumber] = useState('');
+  const [ticket, setTicket] = useState({ number: '', age_verified: false });
   const [price, setPrice] = useState('');
-  const [agentId, setAgentId] = useState('007');
+  const [agentId, setAgentId] = useState('');
+  const [posName, setPosName] = useState('');
   const [focused, setFocused] = useState<'ticket' | 'price' | null>(null);
   const [loading, setLoading] = useState(false);
-  const ticketValid = useMemo(() => ticketNumber.trim().length >= 4, [ticketNumber]);
+  const [availableGifts, setAvailableGifts] = useState<Gift[]>([]);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [showTermsModal, setShowTermsModal] = useState(false);
+  const groupedGifts = useMemo(() => {
+    const groups: Record<string, Gift[]> = {};
+    availableGifts.forEach(gift => {
+      if (!groups[gift.range]) groups[gift.range] = [];
+      groups[gift.range].push(gift);
+    });
+    const sortedGroups = Object.values(groups).sort((a, b) => b[0].range.localeCompare(a[0].range));
+    return sortedGroups;
+  }, [availableGifts]);
+  const ticketValid = useMemo(() => ticket.number.trim().length >= 4, [ticket.number]);
 
   const parsedPrice = useMemo(() => parseFloat(price) || 0, [price]);
   const priceValid = useMemo(() => parsedPrice > 7.5, [parsedPrice]);
-  const nextDisabled = useMemo(() => !ticketNumber || !priceValid, [ticketNumber, priceValid]);
+  const nextDisabled = useMemo(() => !ticket.number || !priceValid || !termsAccepted, [ticket.number, priceValid, termsAccepted]);
 
-  const giftImages: Record<string, string> = {
-    'Porte-clés': 'https://images.unsplash.com/photo-1603565816278-7e52d95e368b?q=80&w=800&auto=format&fit=crop',
-    'Bloc-notes': 'https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?q=80&w=800&auto=format&fit=crop',
-    'Montre': 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?q=80&w=800&auto=format&fit=crop',
-  };
 
-  // Commented code for fetching gifts and images based on range from backend
-  /*
-  const fetchGiftsAndImages = async (range: string) => {
-    try {
-      const response = await fetch(`https://api.example.com/gifts?range=${range}`);
-      const data = await response.json();
-      // Assuming data is { gifts: [{ name: 'Stylo', image: 'url' }, ...] }
-      return data.gifts;
-    } catch (error) {
-      console.error('Error fetching gifts:', error);
-      return [];
-    }
-  };
 
-  useEffect(() => {
-    if (range) {
-      fetchGiftsAndImages(range).then(setAvailableGifts);
-    }
-  }, [range]);
-  */
 
   const goNext = () => {
     router.push({
       pathname: '/screens/Quattro',
-      params: { ticketNumber, agentId, price },
+      params: { ticketNumber: ticket.number, agentId, price, age_verified: ticket.age_verified ? 'true' : 'false' },
     });
+  };
+
+  const handleLogout = async () => {
+    try {
+      await AuthService.logout();
+      router.replace('/screens/Login');
+    } catch (error) {
+      Alert.alert('Logout Error', 'Failed to logout. Please try again.');
+    }
+  };
+
+  const handleOcrData = (data: TicketData) => {
+    if (data.trns) {
+      setTicket(prev => ({ ...prev, number: data.trns || '' }));
+    }
+    if (data.montant) {
+      setPrice(data.montant);
+    }
   };
 
   // Animations
@@ -74,11 +84,49 @@ export default function InfoScreen() {
   }))).current;
   const giftAnimRef = useRef<Record<string, Animated.Value>>({}).current;
   const pressScaleRef = useRef<Record<string, Animated.Value>>({}).current;
+  const groupAnimRef = useRef<Record<string, Animated.Value>>({}).current;
+  const groupPressRef = useRef<Record<string, Animated.Value>>({}).current;
   const ticketAnim = useRef(new Animated.Value(1)).current;
 
-  const backRotate = useRef(new Animated.Value(0)).current;
   const ticketInputRef = useRef<TextInput | null>(null);
   const priceInputRef = useRef<TextInput | null>(null);
+
+  useEffect(() => {
+    // Fetch user profile to get agent information
+    const fetchUserProfile = async () => {
+      try {
+        const profile = await AuthService.getProfile();
+        setAgentId(profile.username);
+        setPosName(profile.point_of_sale_name || 'Not Assigned');
+      } catch (error) {
+        console.error('Failed to fetch user profile:', error);
+        // Fallback to default if profile fetch fails
+        setAgentId('AGENT123');
+        setPosName('Not Assigned');
+      }
+    };
+
+    // Fetch gifts from backend
+    const fetchGifts = async () => {
+      try {
+        const gifts = await GiftService.fetchGifts();
+        setAvailableGifts(gifts);
+      } catch (error) {
+        console.error('Failed to fetch gifts:', error);
+        // Fallback to static gifts if fetch fails
+        setAvailableGifts([
+          { id: 1, range: 'A', name: 'Montre connecter', stock_quantity: 98, image: '/static/images/montre-image.jpg' },
+          { id: 2, range: 'B', name: 'Echarpe', stock_quantity: 1605, image: '/static/images/maillot-image.jpeg' },
+          { id: 3, range: 'B', name: 'Casquette', stock_quantity: 0, image: '/static/images/casquette-image.jpg' },
+          { id: 4, range: 'C', name: 'Stylo', stock_quantity: 0, image: '/static/images/pencil-image.png' },
+          { id: 5, range: 'C', name: 'Porte Cle', stock_quantity: 0, image: '/static/images/portecle-image.png' },
+        ]);
+      }
+    };
+
+    fetchUserProfile();
+    fetchGifts();
+  }, []);
 
   useEffect(() => {
     Animated.stagger(120, [
@@ -120,19 +168,6 @@ export default function InfoScreen() {
   }, [nextDisabled]);
 
 
-
-  // Stagger gift animations when list changes
-  useEffect(() => {
-    const seq: Animated.CompositeAnimation[] = [];
-    availableGifts.forEach((g, idx) => {
-      if (!giftAnimRef[g]) giftAnimRef[g] = new Animated.Value(0);
-      if (!pressScaleRef[g]) pressScaleRef[g] = new Animated.Value(1);
-      giftAnimRef[g].setValue(0);
-      seq.push(Animated.timing(giftAnimRef[g], { toValue: 1, duration: 350, delay: idx * 80, easing: Easing.out(Easing.cubic), useNativeDriver: true }));
-    });
-    if (seq.length) Animated.stagger(60, seq).start();
-  }, [giftAnimRef]);
-
   // Confetti burst when form becomes valid
   const prevValidRef = useRef(false);
   useEffect(() => {
@@ -157,47 +192,67 @@ export default function InfoScreen() {
     ticketAnim.stopAnimation();
     ticketAnim.setValue(0.94);
     Animated.spring(ticketAnim, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
-  }, [ticketNumber]);
+  }, [ticket.number]);
 
 
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.select({ ios: 'padding', android: undefined })}>
-      <LinearGradient colors={["#0EA5E9", "#0EA5E9", "#10B981", "#0B1220"]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFillObject} />
+      <LinearGradient colors={['#141e30', '#243b55', '#1e3c72', '#2a5298']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFillObject} />
       <ScrollView keyboardShouldPersistTaps="always" style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 180, width: '100%' }}>
         <View pointerEvents="none" style={styles.bgDecorWrap}>
           <View style={[styles.bgBubble, { top: -40, right: -30, backgroundColor: '#DBEAFE' }]} />
           <View style={[styles.bgBubble, { bottom: -20, left: -30, backgroundColor: '#FDE68A' }]} />
         </View>
+
+        <View style={{ alignItems: 'center',marginTop: 40, marginBottom: -10}}>  
+            <Image
+                source={require('../../assets/images/quatro-logo.png')}
+                style={{width: 250, height: 100}}
+                resizeMode="contain"
+              />
+        </View>
+
         <Animated.View style={[styles.headerBar, { opacity: fade, transform: [{ translateY: slide }] }] }>
           <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
 
-              <Animated.View style={{ transform: [{ rotate: rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
-                <AnimatedIcon emoji="🎟️" size={26} variant="pulse" />
-              </Animated.View>
-              <Text style={styles.brand}>QUATRO LOTO</Text>
+            <View style={{alignSelf: 'center' }}>
+              {/* <Text style={styles.brand}>QUATRO Plus</Text> */}
+              {/* image */}
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+
+            {/* Agent Name */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <View>
+
+              <Text style={{ fontSize: 14, color: colors.textLight }}>{new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</Text>
+              <Text style={{ fontSize: 16, color: colors.textLight }}>Agent ID: <Text style={{ fontWeight: '700' }}>{agentId}</Text></Text>
+              <Text style={{ fontSize: 14, color: colors.textLight }}>POS: <Text style={{ fontWeight: '700' }}>{posName}</Text></Text>
+              </View>
+
+            </View>
+
+            {/* Entre de Ticket text */}
+            
+            {/* <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Animated.View style={{ transform: [{ rotate: rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
                 <AnimatedIcon emoji="🎟️" size={40} variant="pulse" />
               </Animated.View>
               <View>
-                <Text style={styles.title}>Entrée du Ticket 🎟️</Text>
+                <Text style={styles.title}>Entrée du Ticket</Text>
               </View>
-            </View>
+            </View> */}
+
           </View>
+
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+
         </Animated.View>
 
-        {/* Progress */}
-        {/* <View style={styles.progressWrapTop}>
-          <Text style={styles.progressStep}>Étape 1/2 · Entrer le ticket</Text>
-          <View style={styles.progressBarBg}>
-            <View style={[styles.progressBarFill, { width: ticketValid && priceValid ? '100%' : ticketValid ? '50%' : '0%' }]} />
-          </View>
-        </View> */}
 
-
+          {/* inputs */}
       <Animated.View style={[styles.card, { opacity: cardFade, transform: [{ translateY: cardSlide }] }] }>
         <View style={styles.formBlock}>
           <View style={styles.formHeaderRow}>
@@ -207,18 +262,23 @@ export default function InfoScreen() {
             <Text style={styles.inputIcon}>🎫</Text>
             <TextInput
               ref={ticketInputRef}
-              value={ticketNumber}
-              onChangeText={setTicketNumber}
+              value={ticket.number}
+              onChangeText={(text) => setTicket(prev => ({ ...prev, number: text }))}
               keyboardType="numeric"
-              placeholder="Ex: 123456"
+              placeholder="Ex: 25011B2025A7000008384979"
               placeholderTextColor={colors.textLight}
-              style={styles.input}
+              style={[styles.input, { flex: 1 }]}
               returnKeyType="next"
               onSubmitEditing={() => priceInputRef.current?.focus()}
               blurOnSubmit={false}
-              maxLength={10}
+              maxLength={30}
               onFocus={() => setFocused('ticket')}
               onBlur={() => setFocused((f) => (f === 'ticket' ? null : f))}
+            />
+            <OcrButton
+              onDataExtracted={handleOcrData}
+              style={{ marginLeft: 10, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: colors.primaryBlue, borderRadius: 6 }}
+              title="📷 Scan"
             />
           </Animated.View>
           <Animated.View style={{ opacity: ticketValid ? 1 : 0, transform: [{ translateY: ticketValid ? 0 : -6 }], marginTop: 6 }}>
@@ -238,7 +298,7 @@ export default function InfoScreen() {
               keyboardType="numeric"
               placeholder="Ex: 50"
               placeholderTextColor={colors.textLight}
-              style={styles.input}
+              style={[styles.input, { flex: 1 }]}
               returnKeyType="done"
               onFocus={() => setFocused('price')}
               onBlur={() => setFocused((f) => (f === 'price' ? null : f))}
@@ -251,56 +311,93 @@ export default function InfoScreen() {
               {price.length === 0 ? 'Entrez un prix supérieur à 7.5' : priceValid ? 'Prix valide' : 'Prix invalide'}
             </Text>
           </View>
+          {/* Terms and Conditions checkbox */}
+          <View style={{ marginTop: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <TouchableOpacity
+                style={{ width: 20, height: 20, borderWidth: 2, borderColor: colors.primaryBlue, borderRadius: 4, marginRight: 8, backgroundColor: ticket.age_verified ? colors.primaryBlue : 'transparent', alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => {
+                  setTicket(prev => ({ ...prev, age_verified: !prev.age_verified }));
+                  setTermsAccepted(!ticket.age_verified);
+                }}
+              >
+                {ticket.age_verified && <Text style={{ color: 'white', fontSize: 14 }}>✓</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setShowTermsModal(true)}>
+                <Text style={{ color: colors.textDark, fontSize: 14 }}>
+                  J'accepte les <Text style={{ color: colors.primaryBlue, textDecorationLine: 'underline' }}>conditions générales</Text>
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           {!priceValid && price.length > 0 && (
             <Text style={styles.helper}>Le prix doit être supérieur à 7.5.</Text>
           )}
           </Animated.View>
 
-          <Text style={[styles.sectionTitle, { marginTop: 20 }]}>Cadeaux disponibles 🎁</Text>
-          <Text style={[styles.helper, { marginTop: 2 }]}>Choisissez votre cadeau selon le prix du ticket</Text>
-          <FlatList
-            data={availableGifts}
-            keyExtractor={(item) => item}
-            numColumns={2}
-            scrollEnabled={false}
-            renderItem={({ item, index }) => {
+          {/* middle texts */}
+          <Text style={[styles.sectionTitle, { marginTop: 24, marginBottom: 3 }]}>Cadeaux disponibles</Text>
+          <Text style={[styles.helper, { marginTop: 2, marginBottom: 30 }]}>Prouve ton talent, deviens champion de Quatro Plus !</Text>
+
+          {/* gifts section */}
+          <View style={{ flexDirection:'row', flex: 1 }}>
+            {/* <View style={styles.verticalTextContainer}>
+              <Text style={styles.verticalText}>Photo non contracter</Text>
+            </View> */}
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
+              {groupedGifts.map((group, index) => {
               const isLeft = index % 2 === 0;
+              const isMulti = group.length > 1;
+              const groupKey = group[0].range;
+              if (!groupAnimRef[groupKey]) groupAnimRef[groupKey] = new Animated.Value(1);
+              if (!groupPressRef[groupKey]) groupPressRef[groupKey] = new Animated.Value(1);
               return (
-                <View style={{ width: '48%', marginRight: isLeft ? '4%' : 0, marginBottom: 16 }}>
+                <View key={groupKey} style={{ width: isMulti ? '100%' : (groupKey === 'A' ? '100%' : '48%'), marginRight: isLeft && !isMulti ? '4%' : 0, marginBottom: 6 }}>
                   <TouchableOpacity
                     activeOpacity={0.92}
                     accessibilityRole="button"
-                    accessibilityLabel={`Cadeau ${item}`}
+                    accessibilityLabel={`Cadeaux ${group.map(g => g.name).join(', ')}`}
                     onPressIn={() => {
-                      const v = pressScaleRef[item];
-                      if (v) Animated.timing(v, { toValue: 0.96, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+                      Animated.timing(groupPressRef[groupKey], { toValue: 0.96, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
                     }}
                     onPressOut={() => {
-                      const v = pressScaleRef[item];
-                      if (v) Animated.spring(v, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
+                      Animated.spring(groupPressRef[groupKey], { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
                     }}
                   >
                     <Animated.View style={[
-                      styles.giftCardLarge,
+                      isMulti ? styles.giftCardMulti : styles.giftCardLarge,
                       {
-                        opacity: giftAnimRef[item] || 1,
+                        opacity: groupAnimRef[groupKey],
                         transform: [
-                          { translateY: (giftAnimRef[item]?.interpolate({ inputRange: [0,1], outputRange: [12, 0] }) as any) || 0 },
-                          { scale: pressScaleRef[item] || 1 },
+                          { translateY: groupAnimRef[groupKey].interpolate({ inputRange: [0,1], outputRange: [12, 0] }) },
+                          { scale: groupPressRef[groupKey] },
                         ],
                       },
                     ] }>
-                      <Image source={{ uri: giftImages[item] || 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=800&auto=format&fit=crop' }} style={[styles.giftImage, { width: '100%', height: 120, borderRadius: 8 }]} />
-                      <Text style={styles.giftCardText}>{item}</Text>
+                      {isMulti ? (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                          {group.map((gift, idx) => (
+                            <View key={gift.id} style={{ width: '50%', padding: 4 }}>
+                              <Image source={{ uri: gift.image ? `${API_BASE_URL.replace('/api', '')}${gift.image}` : 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=800&auto=format&fit=crop' }} style={[styles.giftImage, { width: '100%', height: groupKey === 'A' ? 160 : 120, borderRadius: 8 }]} />
+                              <Text style={[styles.giftCardText, { fontSize: 16 }]}>{gift.name}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : (
+                        <>
+                          <Image source={{ uri: group[0].image ? `${API_BASE_URL.replace('/api', '')}${group[0].image}` : 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=800&auto=format&fit=crop' }} style={[styles.giftImage, { width: '100%', height: groupKey === 'A' ? 240 : 160, borderRadius: 8 }]} />
+                          <Text style={styles.giftCardText}>{group[0].name}</Text>
+                        </>
+                      )}
                     </Animated.View>
                   </TouchableOpacity>
                 </View>
               );
-            }}
-            style={{ marginTop: 12 }}
-          />
+            })}
+            </View>
+          </View>
 
-        {/* CTA moved to sticky footer */}
 
         {/* Confetti emoji burst */}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 140, alignItems: 'center' }}>
@@ -308,15 +405,10 @@ export default function InfoScreen() {
             <Animated.Text key={`cf-${i}`} style={{ position: 'absolute', transform: [{ translateX: c.x }, { translateY: c.y }], opacity: c.o, fontSize: c.s }}>{c.e}</Animated.Text>
           ))}
         </View>
-
-        {/* Footer help */}
-        <View style={styles.footerInline}>
-          <Text style={styles.footerText}>© 2025 Quatro Loto</Text>
-          <Text onPress={() => Alert.alert('Aide', 'Saisissez un numéro de ticket et entrez un prix supérieur à 7.5 pour continuer.')} style={styles.footerHelp}>?</Text>
-        </View>
-        <View style={{ height: 24 }} />
+        <View style={{ height: 32 }} />
       </ScrollView>
-      {/* Sticky CTA footer */}
+
+          {/* continue button as a footer */}
       <View style={styles.footer}>
         <Animated.View style={{ opacity: nextDisabled ? 0.6 : 1, transform: [{ scale: ctaPulse }] }}>
           <View style={{ position: 'relative', marginHorizontal: 16 }}>
@@ -329,9 +421,26 @@ export default function InfoScreen() {
                 color={'blue'}
               />
             </LinearGradient>
+
           </View>
         </Animated.View>
       </View>
+
+      {/* Terms and Conditions Modal */}
+      <Modal
+        visible={showTermsModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowTermsModal(false)}
+      >
+        <Condition
+          onAccept={() => {
+            setTermsAccepted(true);
+            setTicket(prev => ({ ...prev, age_verified: true }));
+            setShowTermsModal(false);
+          }}
+        />
+      </Modal>
     </KeyboardAvoidingView>
   );
 }

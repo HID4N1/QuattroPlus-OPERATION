@@ -1,16 +1,14 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-
-//const API_BASE_URL = 'http://192.168.100.82:8000/api';  //Oty MY
-//const API_BASE_URL = 'http://20.50.10.217:8000/api';  //Emsi
-const API_BASE_URL = 'http://192.168.100.163:8000/api';  //cafe passage
-//const API_BASE_URL = 'http://192.168.1.116:8000/api';  //cafe kandy
+import { API_BASE_URL, API_BASE_URL_WEB } from './config';
+import { Platform } from 'react-native';
 
 
 export const AuthService = {
   async login(username: string, password: string) {
     try {
-      const response = await axios.post(`${API_BASE_URL}/auth/login/`, {
+      const baseUrl = API_BASE_URL;
+      const response = await axios.post(`${baseUrl}/auth/login/`, {
         username,
         password,
       });
@@ -29,4 +27,42 @@ export const AuthService = {
       }
     }
   },
+
+  async getProfile() {
+    try {
+      const token = await SecureStore.getItemAsync('access_token');
+      if (!token) {
+        throw new Error('No access token found');
+      }
+
+      const baseUrl = API_BASE_URL;
+      const response = await axios.get(`${baseUrl}/auth/profile/`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      return response.data;
+    } catch (error: any) {
+      if (error.response && error.response.data && error.response.data.error) {
+        throw new Error(error.response.data.error);
+      } else {
+        throw new Error('Failed to fetch profile. Please try again.');
+      }
+    }
+  },
+
+  async logout() {
+    try {
+      // Clear stored tokens
+      await SecureStore.deleteItemAsync('access_token');
+      await SecureStore.deleteItemAsync('refresh_token');
+      await SecureStore.deleteItemAsync('user_role');
+      return { success: true };
+    } catch (error: any) {
+      throw new Error('Logout failed. Please try again.');
+    }
+  },
+
 };

@@ -120,9 +120,19 @@ class AnalyticsService {
         }
     }
 
+    async getGiftStatistics() {
+        try {
+            const response = await this.client.get('gift-statistics/');
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching gift statistics:', error);
+            throw error;
+        }
+    }
+
     async getAllStatistics() {
         try {
-            const [winnersPerPOS, winnersPerRange, winnersPerDay, posStatistics, totalPlays, giftClaims, giftStockLevels, giftStockHistory] = await Promise.all([
+            const [winnersPerPOS, winnersPerRange, winnersPerDay, posStatistics, totalPlays, giftClaims, giftStockLevels, giftStockHistory, giftStatistics] = await Promise.all([
                 this.getWinnersPerPOS(),
                 this.getWinnersPerRange(),
                 this.getWinnersPerDay(),
@@ -130,7 +140,8 @@ class AnalyticsService {
                 this.getTotalPlays(),
                 this.getGiftClaims(),
                 this.getGiftStockLevels(),
-                this.getGiftStockHistory()
+                this.getGiftStockHistory(),
+                this.getGiftStatistics()
             ]);
             return {
                 winnersPerPOS,
@@ -140,7 +151,8 @@ class AnalyticsService {
                 totalPlays,
                 giftClaims,
                 giftStockLevels,
-                giftStockHistory
+                giftStockHistory,
+                giftStatistics
             };
         } catch (error) {
             console.error('Error fetching all statistics:', error);

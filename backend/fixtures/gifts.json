@@ -7,8 +7,9 @@
     "updated_at": "2025-10-18T19:28:30.994Z",
     "is_deleted": false,
     "range": "A",
-    "name": "Gift A",
-    "stock_quantity": 98
+    "name": "Montre connecter",
+    "stock_quantity": 1000,
+    "image": "/static/images/montre-image.jpg"
   }
 },
 {
@@ -19,8 +20,9 @@
     "updated_at": "2025-10-18T19:28:30.981Z",
     "is_deleted": false,
     "range": "B",
-    "name": "Gift B",
-    "stock_quantity": 1605
+    "name": "Echarpe",
+    "stock_quantity": 1000,
+    "image": "/static/images/maillot-image.jpeg"
   }
 },
 {
@@ -30,9 +32,36 @@
     "created_at": "2025-10-16T00:00:00Z",
     "updated_at": "2025-10-18T19:28:27.209Z",
     "is_deleted": false,
+    "range": "B",
+    "name": "Casquette",
+    "stock_quantity": 1000,
+    "image": "/static/images/casquette-image.jpg"
+  }
+},
+{
+  "model": "games.gift",
+  "pk": 4,
+  "fields": {
+    "created_at": "2025-10-16T00:00:00Z",
+    "updated_at": "2025-10-18T19:28:27.209Z",
+    "is_deleted": false,
     "range": "C",
-    "name": "Gift C",
-    "stock_quantity": 0
+    "name": "Stylo",
+    "stock_quantity": 1000,
+    "image": "/static/images/pencil-image.png"
+  }
+},
+{
+  "model": "games.gift",
+  "pk": 5,
+  "fields": {
+    "created_at": "2025-10-16T00:00:00Z",
+    "updated_at": "2025-10-18T19:28:27.209Z",
+    "is_deleted": false,
+    "range": "C",
+    "name": "Porte Cle",
+    "stock_quantity": 1000,
+    "image": "/static/images/portecle-image.png"
   }
 }
 ]

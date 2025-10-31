@@ -1,23 +1,23 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import { API_BASE_URL, API_BASE_URL_WEB } from './config';
+import { Platform } from 'react-native';
 
-//const API_BASE_URL = 'http://192.168.100.82:8000/api';  //Oty MY
-//const API_BASE_URL = 'http://20.50.10.217:8000/api';  //Emsi
-const API_BASE_URL = 'http://192.168.100.163:8000/api';  //cafe passage
-// const API_BASE_URL = 'http://192.168.1.116:8000/api';  //cafe kandy
 
 export const GameService = {
-  async createTicket(ticketNumber: string, agentId: string, numbers: number[], stake: number) {
+  async createTicket(ticketNumber: string, agentId: string, numbers: number[], stake: number, age_verified: boolean = false) {
     try {
       const token = await SecureStore.getItemAsync('access_token');
       if (!token) {
         throw new Error('No access token found');
       }
 
-      const response = await axios.post(`${API_BASE_URL}/games/tickets/`, {
+      const baseUrl = API_BASE_URL;
+      const response = await axios.post(`${baseUrl}/games/tickets/`, {
         external_ticket_number: ticketNumber,
         numbers: numbers,
         stake: stake,
+        age_verified: age_verified,
       }, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -42,7 +42,8 @@ export const GameService = {
         throw new Error('No access token found');
       }
 
-      const response = await axios.post(`${API_BASE_URL}/games/tickets/${ticketId}/play/`, {}, {
+      const baseUrl = Platform.OS === 'web' ? API_BASE_URL_WEB : API_BASE_URL;
+      const response = await axios.post(`${baseUrl}/games/tickets/${ticketId}/play/`, {}, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -55,6 +56,33 @@ export const GameService = {
         throw new Error(error.response.data.error);
       } else {
         throw new Error('Play ticket failed. Please try again.');
+      }
+    }
+  },
+
+  async updateTicket(ticketId: number, phoneNumber: string) {
+    try {
+      const token = await SecureStore.getItemAsync('access_token');
+      if (!token) {
+        throw new Error('No access token found');
+      }
+
+      const baseUrl = API_BASE_URL;
+      const response = await axios.patch(`${baseUrl}/games/tickets/${ticketId}/`, {
+        phone_number: phoneNumber,
+      }, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      return response.data;
+    } catch (error: any) {
+      if (error.response && error.response.data && error.response.data.error) {
+        throw new Error(error.response.data.error);
+      } else {
+        throw new Error('Update ticket failed. Please try again.');
       }
     }
   },

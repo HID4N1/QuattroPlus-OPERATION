@@ -2,7 +2,7 @@ from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.db.models import Count, Sum, Case, When, Value, CharField, Q
+from django.db.models import Count, Sum, Case, When, Value, CharField, F, IntegerField
 from django.db.models.functions import TruncDate
 from games.models import Winner, Ticket, Game, Gift
 from users.models import PointOfSale, CustomUser
@@ -168,3 +168,22 @@ class GiftStockHistoryView(APIView):
             .order_by('-timestamp')
         )
         return Response(list(history))
+
+class GiftStatisticsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        # Admins and supervisors can view all gifts
+        queryset = Gift.objects.all()
+
+        gift_stats = (
+            queryset
+            .annotate(
+                claimed_count=Count('winner'),
+                remaining=F('stock_quantity')
+            )
+            .values('name', 'range', 'stock_quantity', 'claimed_count', 'remaining')
+            .order_by('range', 'name')
+        )
+        return Response(list(gift_stats))

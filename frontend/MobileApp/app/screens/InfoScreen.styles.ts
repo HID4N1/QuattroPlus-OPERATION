@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 
 export const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -34,15 +35,17 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.white,
-    padding: 12,
+    padding: 16,
     borderRadius: 16,
     shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
-    marginBottom: 10,
+    marginBottom: 20,
     marginTop: 20,
     width: '100%',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
   },
   title: {
     fontSize: 22,
@@ -53,7 +56,8 @@ export const styles = StyleSheet.create({
   },
   brand: {
     color: '#60A5FA',
-    fontWeight: '800',
+    fontWeight: '900',
+    fontSize: 32,
     letterSpacing: 1.5,
   },
   agentBadge: {
@@ -79,13 +83,14 @@ export const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
     borderRadius: 16,
-    padding: 16,
+    padding: 20,
     shadowColor: colors.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
     width: '100%',
+    marginBottom: 20,
   },
   label: {
     color: colors.textDark,
@@ -93,12 +98,12 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
   input: {
-    backgroundColor: '#F4F7FA',
+    backgroundColor: 'transparent',
     borderColor: '#E5E7EB',
-    borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 12,
+
   },
   inputNeutral: {
     borderColor: '#E5E7EB',
@@ -123,31 +128,18 @@ export const styles = StyleSheet.create({
   chipSelected: {
     backgroundColor: colors.primaryBlue,
   },
-  chipText: {
-    color: colors.textDark,
-    fontWeight: '600',
-  },
-  chipTextSelected: {
-    color: colors.white,
-  },
   sectionTitle: {
-    color: colors.primaryBlue,
-    fontWeight: 'bold',
-    fontSize: 16,
+    color: colors.white,
+    fontWeight: '900',
+    fontSize: 27,
+    marginBottom: 6,
+    textAlign: 'center',
+
   },
   helper: {
-    color: colors.textLight,
+    color: colors.white,
     marginTop: 8,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 999,
-    backgroundColor: '#60A5FA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backText: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
   priceHalo: {
     height: 44,
     borderRadius: 999,
@@ -157,9 +149,10 @@ export const styles = StyleSheet.create({
   formBlock: {
     backgroundColor: '#FAFAFA',
     borderRadius: 16,
-    padding: 12,
+    padding: 16,
     borderWidth: 1,
     borderColor: '#EEF2F7',
+    marginBottom: 16,
   },
   formHeaderRow: {
     flexDirection: 'row',
@@ -169,7 +162,7 @@ export const styles = StyleSheet.create({
   },
   hintText: {
     color: colors.textLight,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   divider: {
     height: 1,
@@ -185,17 +178,7 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 6,
   },
-  progressBarBg: {
-    height: 6,
-    backgroundColor: '#E5E7EB',
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    width: '50%',
-    height: '100%',
-    backgroundColor: '#60A5FA',
-  },
+
   segmentedRow: {
     flexDirection: 'row',
     backgroundColor: '#EFF6FF',
@@ -238,33 +221,15 @@ export const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
   },
-  inputIcon: { fontSize: 18, marginRight: 6, opacity: 0.85 },
-  validationRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  footerInline: {
-    marginTop: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  inputIcon: { 
+    fontSize: 18, 
+    marginRight: 6, 
+    opacity: 0.85 
   },
-  footerText: { color: colors.textLight },
-  footerHelp: {
-    width: 24,
-    height: 24,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    color: colors.textDark,
-    textAlign: 'center',
-    fontWeight: '900',
-    overflow: 'hidden',
-  },
-  giftItem: {
-    backgroundColor: '#F9FAFB',
-    borderRadius: 12,
-    padding: 12,
-  },
-  giftText: {
-    color: colors.textDark,
-    fontWeight: '600',
+  validationRow: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'space-between' 
   },
   footer: {
     position: 'absolute',
@@ -274,52 +239,65 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
-    paddingTop: 8,
-    paddingBottom: 16,
+    paddingTop: 12,
+    paddingBottom: 20,
     shadowColor: colors.shadow,
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: -4 },
     elevation: 12,
   },
-  footerTitle: {
-    color: colors.textDark,
-    fontWeight: '700',
-    fontSize: 16,
-    paddingHorizontal: 16,
-    marginBottom: 4,
-  },
-  giftCard: {
-    width: 140,
-    height: 90,
-    backgroundColor: '#F9FAFB',
-    borderRadius: 14,
-    padding: 12,
-    justifyContent: 'center',
-  },
-  giftEmoji: {
-    fontSize: 18,
-    marginBottom: 6,
-  },
+
   giftCardText: {
     color: colors.textDark,
-    fontWeight: '700',
+    fontWeight: '800',
+    fontSize: 20,
+    marginTop: 12,
+    marginBottom: 12,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
   },
   giftCardLarge: {
     width: '100%',
-    minHeight: 200,
     backgroundColor: colors.white,
     borderRadius: 14,
-    overflow: 'hidden',
     shadowColor: colors.shadow,
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.4,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
     alignItems: 'center',
+    marginBottom: 16,
+
+  },
+  giftCardMulti: {
+    width: '100%',
+    backgroundColor: colors.white,
+    borderRadius: 14,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    alignItems: 'center',
+    marginBottom: 16,
+    padding: 8,
   },
   giftImage: {
     width: '100%',
-    height: 150,
+    height: 180,
+  },
+  logoutButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#EF4444',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoutText: {
+    color: colors.white,
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

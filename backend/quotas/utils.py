@@ -14,7 +14,10 @@ def calculate_gift_ratios():
 
     ratios = {}
     for range_key, range_val in GIFT_RANGES.items():
-        count = winners.filter(ticket__stake__gte=range_val['min'], ticket__stake__lt=range_val['max'] if range_val['max'] != float('inf') else float('inf')).count()
+        if range_val['max'] == float('inf'):
+            count = winners.filter(ticket__stake__gte=range_val['min']).count()
+        else:
+            count = winners.filter(ticket__stake__gte=range_val['min'], ticket__stake__lt=range_val['max']).count()
         ratios[range_key] = count / total_winners
     return ratios
 

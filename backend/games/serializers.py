@@ -7,10 +7,13 @@ class GameSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class TicketSerializer(serializers.ModelSerializer):
+    pos_name = serializers.CharField(source='pos.name', read_only=True)
+    agent_name = serializers.CharField(source='agent.username', read_only=True)
+
     class Meta:
         model = Ticket
         fields = '__all__'
-        read_only_fields = ('agent', 'game')
+        read_only_fields = ('agent', 'game', 'winning_numbers', 'pos')
 
 class GiftSerializer(serializers.ModelSerializer):
     class Meta:

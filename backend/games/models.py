@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from cores.models import BaseModel
 from cores.constants import GAME_RULES, GIFT_RANGES
-from users.models import CustomUser
+from users.models import CustomUser, PointOfSale
 
 class Game(BaseModel):
     """
@@ -21,6 +21,8 @@ class Game(BaseModel):
         self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
         self.status = 'completed'
         self.save()
+        # Update winning_numbers for all tickets in this game
+        self.tickets.update(winning_numbers=self.drawn_numbers)
 
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"
@@ -33,7 +35,13 @@ class Ticket(BaseModel):
     external_ticket_number = models.CharField(max_length=20, unique=True)  # Ticket number from external game for player identification
     numbers = models.JSONField()  # List of numbers selected by agent for our game
     stake = models.DecimalField(max_digits=10, decimal_places=2)  # Price from external ticket
+    CRC = models.CharField(max_length=64,null=True, blank=True)  #CRC from external ticket
+    Detaillant = models.CharField(max_length=100, null=True, blank=True)  # Retailer info from external ticket
     game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name='tickets')
+    winning_numbers = models.JSONField(null=True, blank=True)  # Drawn numbers from the game
+    pos = models.ForeignKey(PointOfSale, on_delete=models.CASCADE, null=True, blank=True)  # POS of the agent
+    phone_number = models.CharField(max_length=15, null=True, blank=True)  # Player's phone number
+    age_verified = models.BooleanField(default=False)  # Age verification for the player
 
     class Meta:
         pass
@@ -45,13 +53,22 @@ class Ticket(BaseModel):
         # Validate numbers are in pool
         if not all(num in GAME_RULES['number_pool'] for num in self.numbers):
             raise ValidationError("All numbers must be in the allowed pool.")
-        # Validate stake is in GIFT_RANGES
-        valid_stakes = [range_dict['min'] for range_dict in GIFT_RANGES.values()]
-        if self.stake not in valid_stakes:
-            raise ValidationError("Stake must be in allowed ranges.")
+        # Validate stake is in GIFT_RANGES - allow any stake >= min of any range
+        min_stakes = [range_dict['min'] for range_dict in GIFT_RANGES.values()]
+        if self.stake < min(min_stakes):
+            raise ValidationError(f"Stake must be at least {min(min_stakes)}.")
+        # Validate no duplicate numbers
+        if len(self.numbers) != len(set(self.numbers)):
+            raise ValidationError("Numbers must be unique.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
+        # Populate winning_numbers from game if available
+        if self.game.drawn_numbers:
+            self.winning_numbers = self.game.drawn_numbers
+        # Populate pos from agent if available
+        if self.agent.point_of_sale:
+            self.pos = self.agent.point_of_sale
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -64,6 +81,7 @@ class Gift(BaseModel):
     range = models.CharField(max_length=1, choices=[('A', 'A'), ('B', 'B'), ('C', 'C')])
     name = models.CharField(max_length=100)
     stock_quantity = models.PositiveIntegerField(default=0)
+    image = models.CharField(max_length=255, null=True, blank=True)
 
     def __str__(self):
         return f"Gift: {self.name} ({self.range}) - Stock: {self.stock_quantity}"

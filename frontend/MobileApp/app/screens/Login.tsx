@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Image,
 } from 'react-native';
 import NextButton from '../components/NextButton';
 import { styles } from './Login.styles';
@@ -50,15 +51,15 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F9FAFB' }}>
-      <ScrollView
-        keyboardShouldPersistTaps="always"
-        contentContainerStyle={{ padding: 20, paddingBottom: 120 }}
-        showsVerticalScrollIndicator={false}
-      >
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingHorizontal: 24, backgroundColor: '#F3F4F6' }}>
         <View style={{ marginTop: 60, alignItems: 'center' }}>
+          <Image
+            source={require('../../assets/images/quatro-logo.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
           <Text style={styles.headerTitle}>Login</Text>
-          <Text style={{ color: '#6B7280', marginTop: 6 }}>Enter your username and password</Text>
         </View>
 
         <View style={[styles.card, { marginTop: 20 }]}>
@@ -96,7 +97,12 @@ export default function LoginScreen() {
             <NextButton title={loading ? "Logging in..." : "LogIn"} onPress={handleContinue} color="green" disabled={loading} />
           </View>
         </View>
-      </ScrollView>
+        <Image
+            source={require('../../assets/images/LN-logo.png')}
+            style={styles.logo2}
+            resizeMode="contain"
+          />
+      </View>
     </View>
   );
 }

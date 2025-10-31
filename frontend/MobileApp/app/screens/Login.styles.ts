@@ -1,8 +1,20 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
+  logo: {
+    width: 2300,
+    height: 180,
+    alignSelf: 'center',
+  },
+  logo2: {
+    width: 300,
+    height: 300,
+    alignSelf: 'center',
+    justifyContent: 'center',
+  },
+
   headerTitle: {
-    fontSize: 20,
+    fontSize: 36,
     fontWeight: '600',
     color: '#333',
     textAlign: 'center',

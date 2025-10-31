@@ -11,4 +11,5 @@ urlpatterns = [
     path('redistribute/', views.QuotaViewSet.as_view({'post': 'redistribute'}), name='quota-redistribute'),
     path('campaign-projection/', views.QuotaViewSet.as_view({'get': 'campaign_projection'}), name='quota-campaign-projection'),
     path('day/<int:day>/adjust/', views.QuotaViewSet.as_view({'patch': 'adjust'}), name='quota-adjust'),
+    path('auto-redistribute/', views.QuotaViewSet.as_view({'post': 'auto_redistribute'}), name='quota-auto-redistribute'),
 ]

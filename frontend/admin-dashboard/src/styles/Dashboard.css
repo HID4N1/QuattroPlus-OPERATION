@@ -73,6 +73,16 @@
   margin-bottom: var(--gap-small);
 }
 
+.gift-stats-section {
+  margin-bottom: var(--gap-large);
+}
+
+.gift-stats-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--gap-medium);
+}
+
 .charts-and-lists {
   display: flex;
   gap: var(--gap-large);

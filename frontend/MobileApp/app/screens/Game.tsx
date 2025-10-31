@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react';
-import { View, Text, Animated, Easing, Pressable, Share, useWindowDimensions, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, Animated, Easing, Pressable, Share, Image, useWindowDimensions, ScrollView, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import NeonButton from '../components/NeonButton';
 import LottieView from 'lottie-react-native';
@@ -25,8 +25,9 @@ export default function Game({ navigation }: { navigation: any }) {
   const digitFont = Math.round(reelSize * 0.7);
 
   const reels = 4;
-  const digits = useMemo(() => Array.from({ length: 10 }, (_, i) => i), []);
+  const digits = useMemo(() => Array.from({ length: 9 }, (_, i) => i + 1), []);
   const extended = useMemo(() => [...digits, digits[0], digits[1]], [digits]);
+  const extendedLength = extended.length; // 11
 
   const [phase, setPhase] = useState<'idle' | 'spinning' | 'result'>('idle');
   const [result, setResult] = useState<number[]>(Array(reels).fill(0));
@@ -77,11 +78,17 @@ export default function Game({ navigation }: { navigation: any }) {
     if (phase !== 'idle' || !ticketId) return;
     setPhase('spinning');
 
+    let targets: number[] = [];
+    let hasWonLocal = false;
+    let giftLocal = '';
+
     try {
       // Call backend to play the game
       const response = await GameService.playTicket(parseInt(ticketId));
       const { drawn_numbers, has_won, gift } = response;
-      const targets = drawn_numbers;
+      targets = drawn_numbers;
+      hasWonLocal = has_won;
+      giftLocal = gift;
       setResult(targets);
       setHasWon(has_won);
 
@@ -89,7 +96,7 @@ export default function Game({ navigation }: { navigation: any }) {
       progress.setValue(0);
       Animated.timing(progress, { toValue: 1, duration: 10000, easing: Easing.linear, useNativeDriver: true }).start();
 
-      const period = cellH * 10; // fixed cycle length for [0..9]
+      const period = cellH * extendedLength; // fixed cycle length for extended array
 
       // start continuous loops for each reel (no blanks)
       for (let i = 0; i < reels; i++) {
@@ -126,7 +133,7 @@ export default function Game({ navigation }: { navigation: any }) {
             new Promise((resolve) => {
               setTimeout(() => {
                 const current = (animY[i] as any).__getValue?.() ?? 0; // negative value
-                const targetPos = -(targets[i]) * cellH; // negative
+                const targetPos = -(targets[i] - 2) * cellH; // center the winning digit in the middle
                 // choose a final position that continues downward to target
                 const k = Math.ceil((current - targetPos) / period);
                 const finalTo = targetPos - k * period;
@@ -143,10 +150,9 @@ export default function Game({ navigation }: { navigation: any }) {
 
         Promise.all(decels).then(() => {
           // snap precisely to center positions to avoid any subpixel drift
-          const period = cellH * 10;
+          const period = cellH * extendedLength;
           for (let i = 0; i < reels; i++) {
-            const targetPos = -(targets[i]) * cellH;
-            // choose nearest equivalent position (keep within [-period, 0])
+            const targetPos = -(targets[i] - 2) * cellH;
             let snapped = targetPos % period;
             if (snapped > 0) snapped -= period;
             animY[i].setValue(snapped);
@@ -160,11 +166,11 @@ export default function Game({ navigation }: { navigation: any }) {
             // show result just after reels are visually stopped and centered
             setTimeout(() => {
               // recompute visible digits from current positions to avoid any mismatch
-              const periodNow = cellH * 10;
+              const periodNow = cellH * extendedLength;
               const visible = animY.map((v) => {
                 const val = (v as any).__getValue?.() ?? 0; // negative in [-period, 0]
-                const idx = Math.round(((-val) % periodNow) / cellH) % 10;
-                return idx < 0 ? idx + 10 : idx;
+                const idx = Math.floor(((-val + cellH) / cellH)) % extendedLength;
+                return extended[idx];
               });
               setResult(targets);
               setLuckyCombo(`${targets[0]}${targets[1]}${targets[2]}${targets[3]}`);
@@ -180,9 +186,10 @@ export default function Game({ navigation }: { navigation: any }) {
                     agentId: agentId || '',
                     numbers: JSON.stringify(numbers),
                     result: JSON.stringify(targets),
-                    hasWon: hasWon.toString(),
-                    luckyCombo: luckyCombo || '',
-                    gift: gift || '',
+                    hasWon: hasWonLocal.toString(),
+                    luckyCombo: `${targets[0]}${targets[1]}${targets[2]}${targets[3]}`,
+                    gift: giftLocal || '',
+                    ticketId: ticketId || '',
                   },
                 });
               }, 3000); // 3 seconds delay to show the winning numbers
@@ -192,14 +199,16 @@ export default function Game({ navigation }: { navigation: any }) {
       }, 10000);
     } catch (error) {
       console.error('Error playing game:', error);
-      // Fallback to local simulation if backend fails
-      const targets = numbers;
+      // Fallback to local simulation if backend fails: generate random numbers and check if they match player's numbers
+      targets = Array.from({ length: reels }, () => Math.floor(Math.random() * 9) + 1);
+      hasWonLocal = targets.every((num, index) => num === numbers[index]);
+      giftLocal = hasWonLocal ? 'Porte-clés' : '';
       setResult(targets);
-      setHasWon(targets.every((num: number, index: number) => num === numbers[index]));
+      setHasWon(hasWonLocal);
       progress.setValue(0);
       Animated.timing(progress, { toValue: 1, duration: 10000, easing: Easing.linear, useNativeDriver: true }).start();
 
-      const period = cellH * 10;
+      const period = cellH * extendedLength;
       for (let i = 0; i < reels; i++) {
         animY[i].setValue(0);
         const loop = Animated.loop(
@@ -233,7 +242,7 @@ export default function Game({ navigation }: { navigation: any }) {
             new Promise((resolve) => {
               setTimeout(() => {
                 const current = (animY[i] as any).__getValue?.() ?? 0; // negative value
-                const targetPos = -(targets[i]) * cellH; // negative
+                const targetPos = -(targets[i] - 2) * cellH; // center the winning digit in the middle
                 // choose a final position that continues downward to target
                 const k = Math.ceil((current - targetPos) / period);
                 const finalTo = targetPos - k * period;
@@ -250,10 +259,9 @@ export default function Game({ navigation }: { navigation: any }) {
 
         Promise.all(decels).then(() => {
           // snap precisely to center positions to avoid any subpixel drift
-          const period = cellH * 10;
+          const period = cellH * extendedLength;
           for (let i = 0; i < reels; i++) {
-            const targetPos = -(targets[i]) * cellH;
-            // choose nearest equivalent position (keep within [-period, 0])
+            const targetPos = -(targets[i] - 2) * cellH;
             let snapped = targetPos % period;
             if (snapped > 0) snapped -= period;
             animY[i].setValue(snapped);
@@ -267,11 +275,11 @@ export default function Game({ navigation }: { navigation: any }) {
             // show result just after reels are visually stopped and centered
             setTimeout(() => {
               // recompute visible digits from current positions to avoid any mismatch
-              const periodNow = cellH * 10;
+              const periodNow = cellH * extendedLength;
               const visible = animY.map((v) => {
                 const val = (v as any).__getValue?.() ?? 0; // negative in [-period, 0]
-                const idx = Math.round(((-val) % periodNow) / cellH) % 10;
-                return idx < 0 ? idx + 10 : idx;
+                const idx = Math.floor(((-val + cellH) / cellH)) % extendedLength;
+                return extended[idx];
               });
               setResult(targets);
               setLuckyCombo(`${targets[0]}${targets[1]}${targets[2]}${targets[3]}`);
@@ -287,9 +295,10 @@ export default function Game({ navigation }: { navigation: any }) {
                     agentId: agentId || '',
                     numbers: JSON.stringify(numbers),
                     result: JSON.stringify(targets),
-                    hasWon: hasWon.toString(),
-                    luckyCombo: luckyCombo || '',
-                    gift: 'Porte-clés', // Fallback gift
+                    hasWon: hasWonLocal.toString(),
+                    luckyCombo: `${targets[0]}${targets[1]}${targets[2]}${targets[3]}`,
+                    gift: giftLocal,
+                    ticketId: ticketId || '',
                   },
                 });
               }, 3000); // 3 seconds delay to show the winning numbers
@@ -302,30 +311,94 @@ export default function Game({ navigation }: { navigation: any }) {
 
 
   return (
-    <LinearGradient colors={["#003366", "#000000"]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} bounces={false}>
+    <LinearGradient
+      colors={["#00172D", "#000000"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ flex: 1 }}
+    >
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+        bounces={false}
+      >
         <View style={styles.container}>
-          {/* sparkles / bokeh */}
+          {/* floating glow orbs */}
           <View pointerEvents="none" style={styles.bgDecorWrap}>
-            <View style={[styles.sparkle, { top: 40, right: 30, backgroundColor: 'rgba(255,215,0,0.15)' }]} />
-            <View style={[styles.sparkle, { bottom: 60, left: 24, width: 180, height: 180, backgroundColor: 'rgba(255,255,255,0.06)' }]} />
-            <View style={[styles.sparkle, { top: 140, left: 80, width: 90, height: 90, backgroundColor: 'rgba(255,215,0,0.12)' }]} />
+            <View
+              style={[
+                styles.sparkle,
+                { top: 60, right: 40, width: 180, height: 180, backgroundColor: "rgba(0,255,255,0.15)" },
+              ]}
+            />
+            <View
+              style={[
+                styles.sparkle,
+                { bottom: 100, left: 30, width: 220, height: 220, backgroundColor: "rgba(255,255,255,0.05)" },
+              ]}
+            />
+            <View
+              style={[
+                styles.sparkle,
+                { top: 200, left: 100, width: 120, height: 120, backgroundColor: "rgba(255,215,0,0.1)" },
+              ]}
+            />
           </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.backBtn}>
-              <Text style={styles.backText}>← Retour</Text>
-            </TouchableOpacity>
-          <View style={[styles.panel, { width: Math.min(width * 0.94, 820) }]}>
-            <Text style={styles.title}>🎰 Quatro du Loto</Text>
-            <Text style={styles.instruction}>Appuyez sur "Lancer le tirage" pour commencer</Text>
+  
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Retour"
+            onPress={() => router.back()}
+            style={styles.backBtn}
+          >
+            <Text style={styles.backText}>← Retour</Text>
+          </TouchableOpacity>
+  
+          <View style={[styles.panel, { width: Math.min(width * 0.9, 840) }]}>
+              {/* quatro logo */}
+            <Image
+              source={require('../../assets/images/Quatro-logo-2.png')}
+              style={{ width: 260, height: 100, alignSelf: 'center', borderRadius: 12}}
+              resizeMode="contain"
+            />
             <View style={styles.reelsRow}>
               {Array.from({ length: reels }).map((_, i) => (
                 <React.Fragment key={`slot-${i}`}>
-                  <View style={[styles.reelWindow, { height: viewportH }] }>
-                    <LinearGradient colors={["#0A2647", "#051024"]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.reelGrad} pointerEvents="none" />
-                    <Animated.View style={{ width: '100%', transform: [{ translateY: animY[i] }], opacity: phase === 'result' ? blink : 1 }}>
+                  <View style={[styles.reelWindow, { height: viewportH }]}>
+                    <LinearGradient
+                      colors={["#071A2C", "#000"]}
+                      start={{ x: 0.5, y: 0 }}
+                      end={{ x: 0.5, y: 1 }}
+                      style={styles.reelGrad}
+                      pointerEvents="none"
+                    />
+                    <Animated.View
+                      style={{
+                        width: "100%",
+                        transform: [{ translateY: animY[i] }],
+                        opacity: phase === "result" ? blink : 1,
+                      }}
+                    >
                       {extended.map((n, di) => (
-                        <View key={`d-${i}-${di}`} style={[styles.digitCell, { height: cellH, width: '100%', transform: [{ scale: n === numbers[i] ? 1.2 : 1 }] }]}>
-                          <Text style={[styles.digitText, { fontSize: digitFont, lineHeight: digitFont }]} allowFontScaling={false}>{n}</Text>
+                        <View
+                          key={`d-${i}-${di}`}
+                          style={[
+                            di === 1 ? styles.middleDigitCell : styles.digitCell, // Middle cell (index 1) gets special border
+                            {
+                              height: cellH,
+                              width: "100%",
+                              transform: [{ scale: n === result[i] ? 1.25 : 1 }],
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.digitText,
+                              { fontSize: digitFont, lineHeight: digitFont },
+                            ]}
+                            allowFontScaling={false}
+                          >
+                            {n}
+                          </Text>
                         </View>
                       ))}
                     </Animated.View>
@@ -334,26 +407,30 @@ export default function Game({ navigation }: { navigation: any }) {
                 </React.Fragment>
               ))}
             </View>
-
+  
             <View style={styles.progressWrap}>
-              <Animated.View style={[styles.progressFill, { transform: [{ scaleX: progress }] }]} />
-              <Animated.View style={{ transform: [{ scale: pulse }], flex: 0.5 }}>
+              <Animated.View
+                style={[styles.progressFill, { transform: [{ scaleX: progress }] }]}
+              />
+              <Animated.View style={{ transform: [{ scale: pulse }], marginTop: 16 }}>
                 <NeonButton
-                  title={phase === 'spinning' ? '...' : 'Lancer le tirage'}
+                  title={phase === "spinning" ? "Tirage en cours..." : "Lancer le tirage"}
                   onPress={startSpin}
                   variant="blue"
-                  icon="🎰"
-                  style={styles.orangeBtn}
+                  icon="🚀"
+                  style={styles.neonBtn}
                 />
               </Animated.View>
             </View>
-
-            {phase === 'result' && (
+  
+            {phase === "result" && (
               <View style={styles.winningRow}>
                 <Text style={styles.winningLabel}>Numéros gagnants :</Text>
                 <View style={styles.winningNumbers}>
                   {result.map((num, i) => (
-                    <Text key={i} style={styles.winningNumber}>{num}</Text>
+                    <Text key={i} style={styles.winningNumber}>
+                      {num}
+                    </Text>
                   ))}
                 </View>
               </View>
@@ -363,4 +440,5 @@ export default function Game({ navigation }: { navigation: any }) {
       </ScrollView>
     </LinearGradient>
   );
+  
 }

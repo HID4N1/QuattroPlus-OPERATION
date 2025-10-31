@@ -1,9 +1,10 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets, status, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
-from django.db import transaction
+from django.db import transaction, IntegrityError
+from django.core.exceptions import ValidationError
 from .models import Game, Ticket, Winner, Gift
 from .serializers import GameSerializer, TicketSerializer, WinnerSerializer, GiftSerializer
 from cores.exceptions import GameRuleViolationError, InsufficientQuotaError, AgentLimitExceededError
@@ -78,13 +79,18 @@ class TicketViewSet(viewsets.ModelViewSet):
         # Check agent limits
         today_tickets = Ticket.objects.filter(agent=agent, created_at__date=timezone.now().date()).count()
         if today_tickets >= AGENT_LIMITS['daily_ticket_capacity']:
-            raise AgentLimitExceededError("Daily ticket limit exceeded")
+            raise serializers.ValidationError("Daily ticket limit exceeded")
 
         # Get or create today's game
         today = timezone.now().date()
         game, created = Game.objects.get_or_create(game_date=today)
 
-        serializer.save(agent=agent, game=game)
+        try:
+            serializer.save(agent=agent, game=game)
+        except IntegrityError:
+            raise serializers.ValidationError("Ticket with this external ticket number already exists.")
+        except ValidationError as e:
+            raise serializers.ValidationError(e.message_dict)
 
     @action(detail=True, methods=['post'])
     def play(self, request, pk=None):
@@ -105,7 +111,7 @@ class TicketViewSet(viewsets.ModelViewSet):
                 has_won = True
                 gift = winner.gift.name if winner.gift else None
             except Winner.DoesNotExist:
-                # Check if ticket matches drawn numbers
+                # Check if ticket matches drawn numbers (order-independent matching)
                 matches = len(set(ticket.numbers) & set(game.drawn_numbers))
                 if matches >= GAME_RULES['min_matches']:
                     # Check quota
@@ -140,7 +146,7 @@ class TicketViewSet(viewsets.ModelViewSet):
 class GiftViewSet(viewsets.ModelViewSet):
     queryset = Gift.objects.all()
     serializer_class = GiftSerializer
-    permission_classes = [IsAuthenticated, IsAdminOrSupervisor]
+    permission_classes = [IsAuthenticated]
 
 class WinnerViewSet(viewsets.ModelViewSet):
     queryset = Winner.objects.all()

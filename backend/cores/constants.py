@@ -30,7 +30,7 @@ INITIAL_QUOTA_TARGETS = {
 # Game rules
 GAME_RULES = {
     'min_matches': 2,
-    'number_pool': list(range(1, 11)),  # 1-10
+    'number_pool': list(range(1, 10)),  # 1-9
     'draw_count': 4,  # 4 numbers drawn
 }
 

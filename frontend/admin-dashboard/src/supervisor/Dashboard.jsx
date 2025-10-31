@@ -5,6 +5,7 @@ import BarGraphWinnersRanges from '../components/BarGraphWinnersRanges';
 import CourbeGraphWinnersByDate from '../components/CourbeGraphWinnersByDate';
 import PieGraphTotalPlays from '../components/PieGraphTotalPlays';
 import StatsCard from '../components/StatsCard';
+import GiftStatsCard from '../components/GiftStatsCard';
 import AgentList from '../components/AgentList';
 import Header from '../components/Header';
 import '../styles/Dashboard.css';
@@ -80,6 +81,15 @@ const Dashboard = () => {
                 </div>
                 <div className="chart-card">
                   <PieGraphTotalPlays data={data.totalPlays} />
+                </div>
+              </div>
+              {/* Gift Statistics Cards */}
+              <div className="gift-stats-section">
+                <h2 className="text-2xl font-bold mb-4">Gift Statistics</h2>
+                <div className="gift-stats-cards-container">
+                  {data.giftStatistics.map((gift, index) => (
+                    <GiftStatsCard key={index} gift={gift} />
+                  ))}
                 </div>
               </div>
             </div>

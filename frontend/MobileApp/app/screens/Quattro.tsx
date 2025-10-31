@@ -1,11 +1,27 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Animated, Easing } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  Animated,
+  Easing,
+  Image,
+  Dimensions,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { GameService } from '../services/GameService';
 
 export default function Quattro() {
-  const { ticketNumber, agentId, price } = useLocalSearchParams<{ ticketNumber?: string; agentId?: string; price?: string }>();
+  const { ticketNumber, agentId, price, age_verified } = useLocalSearchParams<{
+    ticketNumber?: string;
+    agentId?: string;
+    price?: string;
+    age_verified?: string;
+  }>();
   const [numbers, setNumbers] = useState<string[]>(['', '', '', '']);
 
   // Animations
@@ -16,12 +32,22 @@ export default function Quattro() {
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(fade, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(slide, { toValue: 0, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(fade, {
+        toValue: 1,
+        duration: 450,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(slide, {
+        toValue: 0,
+        duration: 450,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
     ]).start();
   }, []);
 
-  const isValid = numbers.every(num => num !== '');
+  const isValid = numbers.every((num) => num !== '');
 
   useEffect(() => {
     buttonPulse.stopAnimation();
@@ -29,8 +55,18 @@ export default function Quattro() {
     if (isValid) {
       Animated.loop(
         Animated.sequence([
-          Animated.timing(buttonPulse, { toValue: 1.04, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-          Animated.timing(buttonPulse, { toValue: 1.0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(buttonPulse, {
+            toValue: 1.05,
+            duration: 800,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(buttonPulse, {
+            toValue: 1.0,
+            duration: 800,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
         ])
       ).start();
     }
@@ -39,11 +75,16 @@ export default function Quattro() {
   useEffect(() => {
     inputAnim.stopAnimation();
     inputAnim.setValue(0.94);
-    Animated.spring(inputAnim, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
+    Animated.spring(inputAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 18,
+      bounciness: 8,
+    }).start();
   }, [numbers]);
 
   const handleNumberChange = (index: number, value: string) => {
-    if (value === '' || (/^[0-9]$/.test(value))) {
+    if (value === '' || /^[1-9]$/.test(value)) {
       const newNumbers = [...numbers];
       newNumbers[index] = value;
       setNumbers(newNumbers);
@@ -51,7 +92,9 @@ export default function Quattro() {
   };
 
   const autoFill = () => {
-    const randomNumbers = Array.from({ length: 4 }, () => Math.floor(Math.random() * 10).toString());
+    const randomNumbers = Array.from({ length: 4 }, () =>
+      (Math.floor(Math.random() * 9) + 1).toString()
+    );
     setNumbers(randomNumbers);
   };
 
@@ -62,18 +105,23 @@ export default function Quattro() {
     }
 
     try {
-      // Create ticket in backend
       const stake = parseFloat(price || '0');
-      const response = await GameService.createTicket(ticketNumber || '', agentId || '', numbers.map(n => parseInt(n)), stake);
+      const ageVerified = age_verified === 'true';
+      const response = await GameService.createTicket(
+        ticketNumber || '',
+        agentId || '',
+        numbers.map((n) => parseInt(n)),
+        stake,
+        ageVerified
+      );
       const ticketId = response.id;
 
-      // Navigate to Game screen with params including ticketId
       router.push({
         pathname: '/screens/Game',
         params: {
           ticketNumber: ticketNumber || '',
           agentId: agentId || '',
-          numbers: JSON.stringify(numbers.map(n => parseInt(n))),
+          numbers: JSON.stringify(numbers.map((n) => parseInt(n))),
           ticketId: ticketId.toString(),
         },
       });
@@ -82,123 +130,202 @@ export default function Quattro() {
     }
   };
 
+  const { width } = Dimensions.get('window');
+
   return (
-    <LinearGradient colors={["#0EA5E9", "#0EA5E9", "#10B981", "#0B1220"]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFillObject}>
+    <LinearGradient
+      colors={['#141e30', '#243b55', '#1e3c72', '#2a5298']}
+      start={{ x: 0.2, y: 0 }}
+      end={{ x: 0.8, y: 1 }}
+      style={StyleSheet.absoluteFillObject}
+    >
       <View style={styles.container}>
+        {/* Back Button */}
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
           <Text style={styles.backText}>← Retour</Text>
         </TouchableOpacity>
-        <Animated.View style={[styles.header, { opacity: fade, transform: [{ translateY: slide }] }]}>
-          <Text style={styles.title}>Entrez les 4 chiffres</Text>
-          <Text style={styles.subtitle}>Ticket: {ticketNumber} | Prix: {price} MAD | Agent: {agentId}</Text>
+
+        {/* Glass Card Section */}
+        <Animated.View style={[styles.card, { opacity: fade, transform: [{ translateY: slide }] }]}>
+          <Image
+            source={require('../../assets/images/quatro-logo.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+
+          <View style={styles.centerContent}>
+            <Text style={styles.title}>Entrez vos 4 chiffres</Text>
+
+            <Animated.View style={[styles.inputsContainer, { transform: [{ scale: inputAnim }] }]}>
+              {numbers.map((num, index) => (
+                <TextInput
+                  key={index}
+                  style={styles.input}
+                  value={num}
+                  onChangeText={(value) => handleNumberChange(index, value)}
+                  keyboardType="numeric"
+                  maxLength={1}
+                  placeholder="•"
+                  placeholderTextColor="#999"
+                />
+              ))}
+            </Animated.View>
+
+            <TouchableOpacity style={styles.autoFillButton} onPress={autoFill}>
+              <Text style={styles.autoFillText}>🎲 Flash</Text>
+            </TouchableOpacity>
+
+            <Animated.View style={{ transform: [{ scale: buttonPulse }] }}>
+              <TouchableOpacity
+                style={[styles.nextButton, !isValid && styles.disabledButton]}
+                onPress={handleNext}
+                disabled={!isValid}
+              >
+                <Text style={styles.nextText}>Continuer ➡️</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </View>
         </Animated.View>
-        <Animated.View style={[styles.inputsContainer, { transform: [{ scale: inputAnim }] }]}>
-          {numbers.map((num, index) => (
-            <TextInput
-              key={index}
-              style={styles.input}
-              value={num}
-              onChangeText={(value) => handleNumberChange(index, value)}
-              keyboardType="numeric"
-              maxLength={1}
-              placeholder="0-9"
-            />
-          ))}
-        </Animated.View>
-        <TouchableOpacity style={styles.autoFillButton} onPress={autoFill}>
-          <Text style={styles.autoFillText}>Remplir automatiquement</Text>
-        </TouchableOpacity>
-        <Animated.View style={{ transform: [{ scale: buttonPulse }] }}>
-          <TouchableOpacity
-            style={[styles.nextButton, !isValid && styles.disabledButton]}
-            onPress={handleNext}
-            disabled={!isValid}
-          >
-            <Text style={styles.nextText}>Continuer ➡️</Text>
-          </TouchableOpacity>
-        </Animated.View>
+
+        {/* Footer Logo */}
+        <Image
+          source={require('../../assets/images/LN-logo.png')}
+          style={[styles.footerImage, { width: width * 0.9 }]}
+          resizeMode="contain"
+        />
       </View>
     </LinearGradient>
   );
 }
 
+const { width } = Dimensions.get('window');
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    justifyContent: 'space-between',
   },
   backButton: {
     position: 'absolute',
     top: 50,
     left: 20,
-    padding: 10,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    zIndex: 5,
   },
   backText: {
     color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '600',
   },
-  header: {
+  card: {
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 20,
+    paddingVertical: 40,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    marginBottom: 30,
+    justifyContent: 'center',
+    backdropFilter: 'blur(10px)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowOffset: { width: 0, height: 5 },
+    shadowRadius: 10,
+    marginTop: 80,
+  },
+  logo: {
+    width: width * 0.6,
+    height: 100,
+    marginBottom: 20,
+  },
+  centerContent: {
+    alignItems: 'center',
+    width: '100%',
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 10,
+    fontSize: 28,
+    fontWeight: '800',
     color: '#fff',
-  },
-  subtitle: {
-    fontSize: 16,
-    marginBottom: 10,
-    color: '#fff',
-    textAlign: 'center',
+    marginBottom: 25,
+    letterSpacing: 1.1,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 8,
   },
   inputsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '80%',
+    width: '85%',
     marginBottom: 30,
+    alignContent: 'center',
+    justifyContent: 'center',
   },
   input: {
-    width: 50,
-    height: 50,
-    borderWidth: 2,
-    borderColor: '#fff',
-    borderRadius: 8,
+    width: 70,
+    height: 70,
+    alignSelf: 'center',
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.95)',
     textAlign: 'center',
-    fontSize: 24,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    fontSize: 32,
+    fontWeight: 'bold',
     color: '#000',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 6,
+    margin: 4,
   },
   autoFillButton: {
     backgroundColor: '#007bff',
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 50,
+    borderRadius: 14,
+    marginBottom: 16,
+    width: '85%',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 6,
   },
   autoFillText: {
     color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 20,
+    fontWeight: '700',
   },
   nextButton: {
     backgroundColor: '#28a745',
-    padding: 15,
-    borderRadius: 8,
-    width: '80%',
+    padding: 16,
+    borderRadius: 14,
+    width: '90%',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowOffset: { width: 0, height: 5 },
+    shadowRadius: 8,
   },
   disabledButton: {
-    backgroundColor: '#ccc',
+    backgroundColor: '#6c757d',
   },
   nextText: {
     color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  footerImage: {
+    alignSelf: 'center',
+    height: 80,
+    width: '100%',
+
+
+
+
+
   },
 });
