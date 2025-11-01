@@ -22,7 +22,7 @@ export default function Game({ navigation }: { navigation: any }) {
   const reelSize = Math.max(64, Math.min(120, Math.round(base * 0.18)));
   const cellH = reelSize;
   const viewportH = cellH * 3;
-  const digitFont = Math.round(reelSize * 0.7);
+  const digitFont = Math.round(reelSize * 0.8);
 
   const reels = 4;
   const digits = useMemo(() => Array.from({ length: 9 }, (_, i) => i + 1), []);
@@ -92,9 +92,9 @@ export default function Game({ navigation }: { navigation: any }) {
       setResult(targets);
       setHasWon(has_won);
 
-      // 10s global progress
+      // 2s global progress
       progress.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 10000, easing: Easing.linear, useNativeDriver: true }).start();
+      Animated.timing(progress, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }).start();
 
       const period = cellH * extendedLength; // fixed cycle length for extended array
 
@@ -114,7 +114,7 @@ export default function Game({ navigation }: { navigation: any }) {
         loop.start(() => {});
       }
 
-      // after 10s, stop loops and decelerate to exact targets sequentially
+      // after 2s, stop loops and decelerate to exact targets sequentially
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
       spinTimeoutRef.current = setTimeout(() => {
         // stop loops and normalize position
@@ -196,7 +196,7 @@ export default function Game({ navigation }: { navigation: any }) {
             }, 180);
           });
         });
-      }, 10000);
+      }, 2000);
     } catch (error) {
       console.error('Error playing game:', error);
       // Fallback to local simulation if backend fails: generate random numbers and check if they match player's numbers
@@ -206,7 +206,7 @@ export default function Game({ navigation }: { navigation: any }) {
       setResult(targets);
       setHasWon(hasWonLocal);
       progress.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 10000, easing: Easing.linear, useNativeDriver: true }).start();
+      Animated.timing(progress, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }).start();
 
       const period = cellH * extendedLength;
       for (let i = 0; i < reels; i++) {
@@ -223,7 +223,7 @@ export default function Game({ navigation }: { navigation: any }) {
         loop.start(() => {});
       }
 
-      // after 10s, stop loops and decelerate to exact targets sequentially
+      // after 2s, stop loops and decelerate to exact targets sequentially
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
       spinTimeoutRef.current = setTimeout(() => {
         // stop loops and normalize position
@@ -305,7 +305,7 @@ export default function Game({ navigation }: { navigation: any }) {
             }, 180);
           });
         });
-      }, 10000);
+      }, 2000);
     }
   };
 
@@ -386,7 +386,7 @@ export default function Game({ navigation }: { navigation: any }) {
                             {
                               height: cellH,
                               width: "100%",
-                              transform: [{ scale: n === result[i] ? 1.25 : 1 }],
+                              transform: [{ scale: n === result[i] ? 1.1 : 1 }],
                             },
                           ]}
                         >

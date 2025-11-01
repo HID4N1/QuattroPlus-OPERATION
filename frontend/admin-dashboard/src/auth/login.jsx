@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/auth-context';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import quatroImg from '../assets/images/loginImg.jpg';
 import './login.css';
 
@@ -14,7 +14,6 @@ const Login = () => {
   const [userRole, setUserRole] = useState('');
   const { login, user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogin = async (e) => {
     e.preventDefault();

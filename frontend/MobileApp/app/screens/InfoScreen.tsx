@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, FlatList, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Image, Animated, Easing, Alert, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import AnimatedIcon from '../components/AnimatedIcon';
 import NextButton from '../components/NextButton';
 import OcrButton from '../components/OcrButton';
@@ -23,6 +24,8 @@ export default function InfoScreen() {
   const [availableGifts, setAvailableGifts] = useState<Gift[]>([]);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [ticketExists, setTicketExists] = useState<boolean | null>(null);
+  const [checkingTicket, setCheckingTicket] = useState(false);
   const groupedGifts = useMemo(() => {
     const groups: Record<string, Gift[]> = {};
     availableGifts.forEach(gift => {
@@ -36,7 +39,7 @@ export default function InfoScreen() {
 
   const parsedPrice = useMemo(() => parseFloat(price) || 0, [price]);
   const priceValid = useMemo(() => parsedPrice > 7.5, [parsedPrice]);
-  const nextDisabled = useMemo(() => !ticket.number || !priceValid || !termsAccepted, [ticket.number, priceValid, termsAccepted]);
+  const nextDisabled = useMemo(() => !ticket.number || !priceValid || !termsAccepted || ticketExists === true || checkingTicket, [ticket.number, priceValid, termsAccepted, ticketExists, checkingTicket]);
 
 
 
@@ -63,6 +66,35 @@ export default function InfoScreen() {
     }
     if (data.montant) {
       setPrice(data.montant);
+    }
+  };
+
+  const checkTicketExists = async (ticketNumber: string) => {
+    try {
+      const token = await SecureStore.getItemAsync('access_token');
+      if (!token) {
+        console.error('No access token found');
+        return;
+      }
+      const response = await fetch(`${API_BASE_URL}/games/tickets/check_external_ticket/?external_ticket_number=${encodeURIComponent(ticketNumber)}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setTicketExists(data.exists);
+      } else {
+        console.error('Failed to check ticket existence');
+        setTicketExists(null);
+      }
+    } catch (error) {
+      console.error('Error checking ticket existence:', error);
+      setTicketExists(null);
+    } finally {
+      setCheckingTicket(false);
     }
   };
 
@@ -194,6 +226,21 @@ export default function InfoScreen() {
     Animated.spring(ticketAnim, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
   }, [ticket.number]);
 
+  // Check ticket existence when ticket number is valid
+  useEffect(() => {
+    if (ticketValid) {
+      setCheckingTicket(true);
+      setTicketExists(null);
+      const timeoutId = setTimeout(() => {
+        checkTicketExists(ticket.number);
+      }, 500); // Debounce for 500ms
+      return () => clearTimeout(timeoutId);
+    } else {
+      setTicketExists(null);
+      setCheckingTicket(false);
+    }
+  }, [ticket.number, ticketValid]);
+
 
 
   return (
@@ -282,7 +329,13 @@ export default function InfoScreen() {
             />
           </Animated.View>
           <Animated.View style={{ opacity: ticketValid ? 1 : 0, transform: [{ translateY: ticketValid ? 0 : -6 }], marginTop: 6 }}>
-            <Text style={{ color: '#10B981', fontWeight: '700' }}>✅ Numéro valide</Text>
+            {checkingTicket ? (
+              <Text style={{ color: colors.primaryBlue, fontWeight: '700' }}>🔄 Vérification en cours...</Text>
+            ) : ticketExists === true ? (
+              <Text style={{ color: '#EF4444', fontWeight: '700' }}>❌ Numéro de ticket déjà utilisé</Text>
+            ) : ticketExists === false ? (
+              <Text style={{ color: '#10B981', fontWeight: '700' }}>✅ Numéro valide</Text>
+            ) : null}
           </Animated.View>
           <View style={styles.divider} />
           <View style={styles.formHeaderRow}>

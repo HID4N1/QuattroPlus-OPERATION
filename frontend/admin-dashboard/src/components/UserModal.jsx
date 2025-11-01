@@ -52,7 +52,7 @@ const UserModal = ({ isOpen, onClose, user, onSave, isEdit, defaultRole = 'AGENT
         supervised_pos: [],
       });
     }
-  }, [user, isEdit, isOpen]);
+  }, [user, isEdit, isOpen, defaultRole]);
 
   useEffect(() => {
     const fetchData = async () => {

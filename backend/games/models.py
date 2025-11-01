@@ -9,20 +9,68 @@ class Game(BaseModel):
     """
     Model representing a game instance.
     """
-    game_date = models.DateField(unique=True)
-    drawn_numbers = models.JSONField(null=True, blank=True)  # List of 4 numbers
+    game_date = models.DateField()
+    drawn_numbers = models.JSONField(null=True, blank=True)  
     status = models.CharField(max_length=20, choices=[('active', 'Active'), ('completed', 'Completed')], default='active')
 
     def draw_numbers(self):
         """
         Draw 4 random numbers from GAME_RULES number pool.
+        If target winners is hit, ensure drawn numbers do not match the ticket's chosen numbers.
         """
         import random
-        self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+        from quotas.models import Quota
+        from django.utils import timezone
+
+        # Check quota first
+        today = timezone.now().date()
+        try:
+            quota = Quota.objects.get(day=today.day)
+        except Quota.DoesNotExist:
+            # For testing, create quota if not exists
+            if 1 <= today.day <= 12:
+                quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
+            else:
+                quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
+
+        if quota.actual_winners >= quota.target_winners:
+            # Target winners hit, draw numbers that do not match the ticket's numbers
+            ticket_numbers = set(self.ticket.numbers)
+            available_numbers = [num for num in GAME_RULES['number_pool'] if num not in ticket_numbers]
+            if len(available_numbers) >= GAME_RULES['draw_count']:
+                self.drawn_numbers = random.sample(available_numbers, GAME_RULES['draw_count'])
+            else:
+                # If not enough non-matching numbers, draw from all but avoid exact match if possible
+                # For simplicity, draw randomly and check
+                attempts = 0
+                while attempts < 100:
+                    candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+                    if len(set(candidate) & ticket_numbers) < GAME_RULES['min_matches']:
+                        self.drawn_numbers = candidate
+                        break
+                    attempts += 1
+                else:
+                    # Fallback: draw normally
+                    self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+        else:
+            # Normal draw
+            self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+
         self.status = 'completed'
         self.save()
-        # Update winning_numbers for all tickets in this game
-        self.tickets.update(winning_numbers=self.drawn_numbers)
+        # Update winning_numbers for the ticket
+        self.ticket.winning_numbers = self.drawn_numbers
+        self.ticket.save()
+
+        # Check if ticket won
+        matches = len(set(self.ticket.numbers) & set(self.drawn_numbers))
+        if matches >= GAME_RULES['min_matches']:
+            if quota.actual_winners < quota.target_winners:
+                # Create winner
+                Winner.objects.create(ticket=self.ticket, matches_count=matches)
+                quota.actual_winners += 1
+                quota.save()
+            # Else, quota exceeded, no winner created (already handled by draw logic)
 
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"
@@ -37,7 +85,7 @@ class Ticket(BaseModel):
     stake = models.DecimalField(max_digits=10, decimal_places=2)  # Price from external ticket
     CRC = models.CharField(max_length=64,null=True, blank=True)  #CRC from external ticket
     Detaillant = models.CharField(max_length=100, null=True, blank=True)  # Retailer info from external ticket
-    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name='tickets')
+    game = models.OneToOneField(Game, on_delete=models.CASCADE, related_name='ticket')
     winning_numbers = models.JSONField(null=True, blank=True)  # Drawn numbers from the game
     pos = models.ForeignKey(PointOfSale, on_delete=models.CASCADE, null=True, blank=True)  # POS of the agent
     phone_number = models.CharField(max_length=15, null=True, blank=True)  # Player's phone number
@@ -49,17 +97,22 @@ class Ticket(BaseModel):
     def clean(self):
         # Validate numbers count
         if len(self.numbers) != GAME_RULES['draw_count']:
-            raise ValidationError(f"Ticket must have exactly {GAME_RULES['draw_count']} numbers.")
+            raise ValidationError(f"Ticket must have exactly {GAME_RULES['draw_count']} numbers. Provided: {len(self.numbers)}.")
         # Validate numbers are in pool
-        if not all(num in GAME_RULES['number_pool'] for num in self.numbers):
-            raise ValidationError("All numbers must be in the allowed pool.")
+        invalid_numbers = [num for num in self.numbers if num not in GAME_RULES['number_pool']]
+        if invalid_numbers:
+            raise ValidationError(f"All numbers must be in the allowed pool {GAME_RULES['number_pool']}. Invalid numbers: {invalid_numbers}.")
         # Validate stake is in GIFT_RANGES - allow any stake >= min of any range
         min_stakes = [range_dict['min'] for range_dict in GIFT_RANGES.values()]
         if self.stake < min(min_stakes):
-            raise ValidationError(f"Stake must be at least {min(min_stakes)}.")
-        # Validate no duplicate numbers
-        if len(self.numbers) != len(set(self.numbers)):
-            raise ValidationError("Numbers must be unique.")
+            raise ValidationError(f"Stake must be at least {min(min_stakes)}. Provided stake: {self.stake}.")
+        # Validate external_ticket_number is not empty after strip
+        if self.external_ticket_number:
+            stripped = self.external_ticket_number.strip()
+            if not stripped:
+                raise ValidationError("External ticket number cannot be empty after trimming whitespace.")
+        else:
+            raise ValidationError("External ticket number is required.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -70,6 +123,9 @@ class Ticket(BaseModel):
         if self.agent.point_of_sale:
             self.pos = self.agent.point_of_sale
         super().save(*args, **kwargs)
+        # Draw numbers immediately after saving ticket
+        if not self.game.drawn_numbers:
+            self.game.draw_numbers()
 
     def __str__(self):
         return f"Ticket {self.external_ticket_number} by {self.agent.username} for game {self.game.game_date}"

@@ -94,8 +94,6 @@ export const styles = StyleSheet.create({
   middleDigitCell: {
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#FFD700", // Gold border for winning line
   },
   digitText: {
     color: "#00FFFF",

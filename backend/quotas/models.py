@@ -56,14 +56,10 @@ class Quota(BaseModel):
 
     def update_actual_winners(self):
         """Update actual winners from Winner model for this day."""
-        # Assuming Game has game_date, and Winner is linked to Ticket -> Game
+        # Count winners from all games on this day
         from games.models import Game
-        try:
-            game = Game.objects.get(game_date__day=self.day)  # Assuming campaign starts on day 1
-            self.actual_winners = Winner.objects.filter(ticket__game=game).count()
-            self.save()
-        except Game.DoesNotExist:
-            pass
+        self.actual_winners = Winner.objects.filter(ticket__game__game_date__day=self.day).count()
+        self.save()
 
     @staticmethod
     def redistribute_unused_quotas():
@@ -101,7 +97,7 @@ class Quota(BaseModel):
         if remainder > 0:
             future_days[-1].target_winners += remainder
             future_days[-1].save()
-        # Now, ensure the total is 5500 by adjusting past days if necessary, but since past are fixed, adjust future proportionally
+        # Now, ensure the total is Total campaign winners by adjusting past days if necessary, but since past are fixed, adjust future proportionally
         total_current = sum(q.target_winners for q in quotas)
         diff = TOTAL_CAMPAIGN_WINNERS - total_current
         if diff != 0:

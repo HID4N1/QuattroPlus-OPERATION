@@ -1,3 +1,4 @@
+import logging
 from rest_framework import viewsets, status, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -13,6 +14,8 @@ from quotas.models import Quota
 from users.permessions import IsAdminOrSupervisor
 from analytics.models import GiftClaim, GiftStockHistory
 
+logger = logging.getLogger(__name__)
+
 class GameViewSet(viewsets.ModelViewSet):
     queryset = Game.objects.all()
     serializer_class = GameSerializer
@@ -23,42 +26,11 @@ class GameViewSet(viewsets.ModelViewSet):
         game = self.get_object()
         if game.status == 'completed':
             return Response({'error': 'Game already completed'}, status=status.HTTP_400_BAD_REQUEST)
+        if not hasattr(game, 'ticket'):
+            return Response({'error': 'Game has no ticket'}, status=status.HTTP_400_BAD_REQUEST)
 
         with transaction.atomic():
             game.draw_numbers()
-
-            # Determine winners and create Winner objects
-            tickets = game.tickets.all()
-            potential_winners = []
-            for ticket in tickets:
-                matches = len(set(ticket.numbers) & set(game.drawn_numbers))
-                if matches >= GAME_RULES['min_matches']:
-                    potential_winners.append(ticket)
-
-            # Check quota before creating winners
-            today = timezone.now().date()
-            try:
-                quota = Quota.objects.get(day=today.day)
-                if quota.actual_winners + len(potential_winners) > quota.target_winners:
-                    raise InsufficientQuotaError(f"Daily quota would be exceeded by {quota.actual_winners + len(potential_winners) - quota.target_winners} winners")
-            except Quota.DoesNotExist:
-                # For testing, create quota if not exists
-                if 1 <= today.day <= 12:
-                    quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
-                else:
-                    quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
-
-            for ticket in potential_winners:
-                matches = len(set(ticket.numbers) & set(game.drawn_numbers))
-                # Create winner
-                Winner.objects.create(
-                    ticket=ticket,
-                    matches_count=matches
-                )
-
-                # Update quota for the day
-                quota.actual_winners += 1
-                quota.save()
 
         serializer = self.get_serializer(game)
         return Response(serializer.data)
@@ -74,71 +46,54 @@ class TicketViewSet(viewsets.ModelViewSet):
             return Ticket.objects.filter(agent=user)
         return Ticket.objects.all()
 
+    @action(detail=False, methods=['get'])
+    def check_external_ticket(self, request):
+        external_ticket_number = request.query_params.get('external_ticket_number')
+        if not external_ticket_number:
+            return Response({'error': 'external_ticket_number required'}, status=status.HTTP_400_BAD_REQUEST)
+        exists = Ticket.objects.filter(external_ticket_number=external_ticket_number).exists()
+        return Response({'exists': exists})
+
     def perform_create(self, serializer):
         agent = self.request.user
+        request_data = self.request.data
+        logger.info(f"Ticket creation attempt by agent {agent.username} (ID: {agent.id}). Request data: {request_data}")
+
         # Check agent limits
         today_tickets = Ticket.objects.filter(agent=agent, created_at__date=timezone.now().date()).count()
         if today_tickets >= AGENT_LIMITS['daily_ticket_capacity']:
+            logger.warning(f"Daily ticket limit exceeded for agent {agent.username}. Current count: {today_tickets}")
             raise serializers.ValidationError("Daily ticket limit exceeded")
 
-        # Get or create today's game
+        # Create a new game for this ticket
         today = timezone.now().date()
-        game, created = Game.objects.get_or_create(game_date=today)
+        game = Game.objects.create(game_date=today)
 
         try:
             serializer.save(agent=agent, game=game)
-        except IntegrityError:
+            logger.info(f"Ticket created successfully for agent {agent.username}. External ticket number: {request_data.get('external_ticket_number')}")
+        except IntegrityError as e:
+            logger.error(f"IntegrityError during ticket creation for agent {agent.username}: {str(e)}. Request data: {request_data}")
             raise serializers.ValidationError("Ticket with this external ticket number already exists.")
         except ValidationError as e:
+            logger.error(f"ValidationError during ticket creation for agent {agent.username}: {e.message_dict}. Request data: {request_data}")
             raise serializers.ValidationError(e.message_dict)
 
     @action(detail=True, methods=['post'])
     def play(self, request, pk=None):
         ticket = self.get_object()
-        today = timezone.now().date()
 
-        # Get or create today's game
-        game, created = Game.objects.get_or_create(game_date=today)
-
-        with transaction.atomic():
-            # Draw numbers if not already drawn
-            if game.status != 'completed':
-                game.draw_numbers()
-
-            # Check if this ticket won, and create winner if not exists and quota allows
-            try:
-                winner = Winner.objects.get(ticket=ticket)
-                has_won = True
-                gift = winner.gift.name if winner.gift else None
-            except Winner.DoesNotExist:
-                # Check if ticket matches drawn numbers (order-independent matching)
-                matches = len(set(ticket.numbers) & set(game.drawn_numbers))
-                if matches >= GAME_RULES['min_matches']:
-                    # Check quota
-                    try:
-                        quota = Quota.objects.get(day=today.day)
-                        if quota.actual_winners >= quota.target_winners:
-                            raise InsufficientQuotaError("Daily quota exceeded")
-                    except Quota.DoesNotExist:
-                        # For testing, create quota if not exists
-                        if 1 <= today.day <= 12:
-                            quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
-                        else:
-                            quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
-
-                    # Create winner
-                    winner = Winner.objects.create(ticket=ticket, matches_count=matches)
-                    # Update quota
-                    quota.actual_winners += 1
-                    quota.save()
-                    has_won = True
-                    gift = winner.gift.name if winner.gift else None
-                else:
-                    has_won = False
-                    gift = None
+        # Since game is drawn immediately on ticket creation, just return the result
+        try:
+            winner = Winner.objects.get(ticket=ticket)
+            has_won = True
+            gift = winner.gift.name if winner.gift else None
+        except Winner.DoesNotExist:
+            has_won = False
+            gift = None
 
         return Response({
-            'drawn_numbers': game.drawn_numbers,
+            'drawn_numbers': ticket.game.drawn_numbers,
             'has_won': has_won,
             'gift': gift
         })

@@ -2,11 +2,12 @@ from django.core.management.base import BaseCommand
 from django.core.management import call_command
 
 class Command(BaseCommand):
-    help = 'Populate initial data: users and gifts'
+    help = 'Populate initial data: POS, users and gifts'
 
     def handle(self, *args, **options):
-        self.stdout.write('Populating database with users and gifts from fixtures...')
+        self.stdout.write('Populating database with POS, users and gifts from fixtures...')
         fixtures = [
+            'pos',
             'users',
             'gifts'
         ]

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { API_BASE_URL, API_BASE_URL_WEB } from './config';
+import { API_BASE_URL} from './config';
 import { Platform } from 'react-native';
 
 
@@ -42,7 +42,7 @@ export const GameService = {
         throw new Error('No access token found');
       }
 
-      const baseUrl = Platform.OS === 'web' ? API_BASE_URL_WEB : API_BASE_URL;
+      const baseUrl = API_BASE_URL;
       const response = await axios.post(`${baseUrl}/games/tickets/${ticketId}/play/`, {}, {
         headers: {
           'Authorization': `Bearer ${token}`,
