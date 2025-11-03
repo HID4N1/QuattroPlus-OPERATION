@@ -93,7 +93,7 @@ class TicketModelTest(TestCase):
                 agent=self.agent,
                 external_ticket_number='EXT123',
                 numbers=[1, 2, 3, 4],
-                stake=5.0,  # Invalid stake
+                stake=4.0,  # Invalid stake
                 game=self.game
             )
 

@@ -17,10 +17,16 @@ class Game(BaseModel):
         """
         Draw 4 random numbers from GAME_RULES number pool.
         If target winners is hit, ensure drawn numbers do not match the ticket's chosen numbers.
+        For Quatro Plus: min_matches=2, order doesn't matter.
+        For Classic Quatro: min_matches=4, order matters (exact match).
         """
         import random
         from quotas.models import Quota
         from django.utils import timezone
+
+        # Determine game mode
+        is_quatro_plus = self.ticket.Is_quatro_plus
+        min_matches = 2 if is_quatro_plus else 4
 
         # Check quota first
         today = timezone.now().date()
@@ -35,22 +41,35 @@ class Game(BaseModel):
 
         if quota.actual_winners >= quota.target_winners:
             # Target winners hit, draw numbers that do not match the ticket's numbers
-            ticket_numbers = set(self.ticket.numbers)
-            available_numbers = [num for num in GAME_RULES['number_pool'] if num not in ticket_numbers]
-            if len(available_numbers) >= GAME_RULES['draw_count']:
-                self.drawn_numbers = random.sample(available_numbers, GAME_RULES['draw_count'])
+            if is_quatro_plus:
+                # Quatro Plus: avoid set intersection >= min_matches
+                ticket_numbers = set(self.ticket.numbers)
+                available_numbers = [num for num in GAME_RULES['number_pool'] if num not in ticket_numbers]
+                if len(available_numbers) >= GAME_RULES['draw_count']:
+                    self.drawn_numbers = random.sample(available_numbers, GAME_RULES['draw_count'])
+                else:
+                    # If not enough non-matching numbers, draw from all but avoid winning match
+                    attempts = 0
+                    while attempts < 100:
+                        candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+                        if len(set(candidate) & ticket_numbers) < min_matches:
+                            self.drawn_numbers = candidate
+                            break
+                        attempts += 1
+                    else:
+                        # Fallback: draw normally
+                        self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
             else:
-                # If not enough non-matching numbers, draw from all but avoid exact match if possible
-                # For simplicity, draw randomly and check
+                # Classic Quatro: avoid exact match (order matters)
                 attempts = 0
                 while attempts < 100:
                     candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-                    if len(set(candidate) & ticket_numbers) < GAME_RULES['min_matches']:
+                    if candidate != self.ticket.numbers:
                         self.drawn_numbers = candidate
                         break
                     attempts += 1
                 else:
-                    # Fallback: draw normally
+                    # Fallback: draw normally (should be rare)
                     self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
         else:
             # Normal draw
@@ -63,8 +82,15 @@ class Game(BaseModel):
         self.ticket.save()
 
         # Check if ticket won
-        matches = len(set(self.ticket.numbers) & set(self.drawn_numbers))
-        if matches >= GAME_RULES['min_matches']:
+        if is_quatro_plus:
+            matches = len(set(self.ticket.numbers) & set(self.drawn_numbers))
+            won = matches >= min_matches
+        else:
+            # Classic Quatro: exact match required
+            won = self.ticket.numbers == self.drawn_numbers
+            matches = GAME_RULES['draw_count'] if won else 0
+
+        if won:
             if quota.actual_winners < quota.target_winners:
                 # Create winner
                 Winner.objects.create(ticket=self.ticket, matches_count=matches)
@@ -90,6 +116,7 @@ class Ticket(BaseModel):
     pos = models.ForeignKey(PointOfSale, on_delete=models.CASCADE, null=True, blank=True)  # POS of the agent
     phone_number = models.CharField(max_length=15, null=True, blank=True)  # Player's phone number
     age_verified = models.BooleanField(default=False)  # Age verification for the player
+    Is_quatro_plus = models.BooleanField(default=False) #mise +7,5 and the game quttro plus
 
     class Meta:
         pass

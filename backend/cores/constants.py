@@ -2,13 +2,13 @@
 GIFT_RANGES = {
     'A': {'min': 50, 'max': float('inf')},  # 50+
     'B': {'min': 12, 'max': 50},           # 12-50
-    'C': {'min': 7.5, 'max': 12},          # 7.5-12
+    'C': {'min': 5, 'max': 12},            # 5-12
 }
 
 # Campaign schedule (12 days)
 CAMPAIGN_DAYS = 12
 
-# Total campaign winners
+# Total campaign winners should be 5000 possible add 2000
 TOTAL_CAMPAIGN_WINNERS = 5500
 
 # Initial quota targets (decreasing, summing to 5500)
@@ -31,12 +31,12 @@ INITIAL_QUOTA_TARGETS = {
 GAME_RULES = {
     'min_matches': 2,
     'number_pool': list(range(1, 10)),  # 1-9
-    'draw_count': 4,  # 4 numbers drawn
+    'draw_count': 4,  
 }
 
 # Agent limits
 AGENT_LIMITS = {
-    'daily_ticket_capacity': 1000,  # Example value; adjust as needed
+    'daily_ticket_capacity': 1500,  
 }
 
 

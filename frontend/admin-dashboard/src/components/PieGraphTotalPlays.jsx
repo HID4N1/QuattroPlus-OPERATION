@@ -36,28 +36,34 @@ const PieGraphTotalPlays = () => {
                 label: 'Total Plays',
                 data: data.map(item => item.total_plays),
                 backgroundColor: [
-                    'rgba(255, 99, 132, 0.8)',
-                    'rgba(54, 162, 235, 0.8)',
-                    'rgba(255, 206, 86, 0.8)',
-                    'rgba(75, 192, 192, 0.8)',
-                    'rgba(153, 102, 255, 0.8)',
-                    'rgba(255, 159, 64, 0.8)',
+                    'rgba(59, 130, 246, 0.8)', // Blue
+                    'rgba(16, 185, 129, 0.8)', // Green
+                    'rgba(245, 158, 11, 0.8)', // Amber
+                    'rgba(239, 68, 68, 0.8)',  // Red
+                    'rgba(139, 92, 246, 0.8)', // Purple
+                    'rgba(236, 72, 153, 0.8)', // Pink
+                    'rgba(6, 182, 212, 0.8)',  // Cyan
+                    'rgba(34, 197, 94, 0.8)',  // Lime
                 ],
                 borderColor: [
-                    'rgba(255, 99, 132, 1)',
-                    'rgba(54, 162, 235, 1)',
-                    'rgba(255, 206, 86, 1)',
-                    'rgba(75, 192, 192, 1)',
-                    'rgba(153, 102, 255, 1)',
-                    'rgba(255, 159, 64, 1)',
+                    'rgba(59, 130, 246, 1)',
+                    'rgba(16, 185, 129, 1)',
+                    'rgba(245, 158, 11, 1)',
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(139, 92, 246, 1)',
+                    'rgba(236, 72, 153, 1)',
+                    'rgba(6, 182, 212, 1)',
+                    'rgba(34, 197, 94, 1)',
                 ],
-                borderWidth: 1,
+                borderWidth: 2,
+                hoverBorderWidth: 3,
             },
         ],
     };
 
     const options = {
         responsive: true,
+        maintainAspectRatio: false,
         animation: {
             animateScale: true,
             animateRotate: true,
@@ -69,33 +75,40 @@ const PieGraphTotalPlays = () => {
                 position: 'right',
                 labels: {
                     font: {
-                        size: 12,
+                        size: 14,
                         family: 'Inter, sans-serif',
+                        weight: '500',
                     },
-                    padding: 20,
+                    padding: 15,
                     usePointStyle: true,
+                    boxWidth: 12,
+                    boxHeight: 12,
                 },
             },
             title: {
                 display: true,
                 text: 'Total Plays per Point of Sale',
                 font: {
-                    size: 16,
+                    size: 18,
                     weight: 'bold',
                     family: 'Inter, sans-serif',
                 },
                 padding: {
                     top: 10,
-                    bottom: 30,
+                    bottom: 20,
                 },
             },
             tooltip: {
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                backgroundColor: 'rgba(0, 0, 0, 0.9)',
                 titleColor: '#fff',
                 bodyColor: '#fff',
+                cornerRadius: 8,
+                displayColors: false,
                 callbacks: {
                     label: function(context) {
-                        return `${context.label}: ${context.parsed} plays`;
+                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                        const percentage = ((context.parsed / total) * 100).toFixed(1);
+                        return `${context.label}: ${context.parsed} plays (${percentage}%)`;
                     }
                 }
             },
@@ -106,7 +119,7 @@ const PieGraphTotalPlays = () => {
         },
         elements: {
             arc: {
-                hoverOffset: 10,
+                hoverOffset: 15,
             },
         },
     };

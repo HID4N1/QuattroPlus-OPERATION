@@ -1,24 +1,31 @@
 /* CSS Variables for maintainability */
 :root {
   --primary-bg: #ffffff;
-  --secondary-bg: #f9fafb;
+  --secondary-bg: #f8fafc;
+  --accent-bg: #f1f5f9;
+  --primary-color: #1e293b;
+  --secondary-color: #64748b;
+  --accent-color: #0f172a;
   --shadow-light: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --border-radius: 0.5rem;
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --border-radius: 0.75rem;
   --gap-small: 1rem;
   --gap-medium: 1.5rem;
   --gap-large: 2rem;
   --padding-card: 1.5rem;
   --margin-main: 1rem;
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 
 .dashboard-container {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--secondary-bg);
-  color: #333;
+  color: var(--primary-color);
   margin-top: 70px;
   padding: 0;
+  font-family: var(--font-family);
+  min-height: calc(100vh - 70px);
 }
 
 .stats-cards-container {
@@ -30,42 +37,89 @@
 
 .charts-container {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: var(--gap-large);
-  padding: var(--gap-small);
+  padding: 0;
 }
 
 .chart-card {
-  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--secondary-bg) 100%);
-  padding: var(--padding-card);
+  background: var(--primary-bg);
   border-radius: var(--border-radius);
-  box-shadow: var(--shadow-light);
-  margin-bottom: var(--gap-small);
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  overflow: hidden;
+  transition: box-shadow 0.3s ease;
 }
 
 .chart-card:hover {
   box-shadow: var(--shadow-hover);
 }
 
+
+
 /* Chart wrapper styles for enhanced graph appearance */
 .chart-wrapper {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  box-shadow: var(--shadow-light);
   border-radius: var(--border-radius);
   overflow: hidden;
   background: var(--primary-bg);
+  padding: var(--padding-card);
+  margin: var(--gap-small) 0;
+  height: 300px;
+  position: relative;
 }
 
-.chart-wrapper canvas {
-  max-height: 400px;
-}
+
 
 /* New layout styles */
+.dashboard-content {
+  padding: var(--gap-large) var(--gap-large) 0;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.dashboard-header {
+  text-align: center;
+  margin-bottom: var(--gap-large);
+}
+
+.dashboard-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--accent-color);
+  margin-bottom: var(--gap-small);
+  letter-spacing: -0.025em;
+}
+
+.dashboard-subtitle {
+  font-size: 1.125rem;
+  color: var(--secondary-color);
+  font-weight: 400;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
 .dashboard-main {
   display: flex;
   flex-direction: column;
   gap: var(--gap-large);
-  margin: var(--margin-main);
+  margin: 0;
+}
+
+.dashboard-section {
+  /* background: var(--primary-bg); */
+  border-radius: var(--border-radius);
+  padding: var(--gap-large);
+  /* box-shadow: var(--shadow-card); */
+  /* border: 1px solid rgba(148, 163, 184, 0.1); */
+}
+
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--accent-color);
+  margin-bottom: var(--gap-medium);
+  padding-bottom: var(--gap-small);
+  border-bottom: 2px solid #e2e8f0;
 }
 
 .stats-section {
@@ -73,14 +127,13 @@
   margin-bottom: var(--gap-small);
 }
 
-.gift-stats-section {
-  margin-bottom: var(--gap-large);
-}
-
-.gift-stats-cards-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--gap-medium);
+.gift-stats-list-container {
+  background: var(--primary-bg);
+  border-radius: var(--border-radius);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  overflow: hidden;
+  max-height: 300px;
+  overflow-y: auto;
 }
 
 .charts-and-lists {
@@ -102,6 +155,8 @@
   flex-direction: column;
   gap: var(--gap-large);
 }
+
+
 
 /* Responsive adjustments */
 @media (max-width: 1024px) {

@@ -11,15 +11,16 @@ from .serializers import GameSerializer, TicketSerializer, WinnerSerializer, Gif
 from cores.exceptions import GameRuleViolationError, InsufficientQuotaError, AgentLimitExceededError
 from cores.constants import GAME_RULES, GIFT_RANGES, AGENT_LIMITS
 from quotas.models import Quota
-from users.permessions import IsAdminOrSupervisor
+from users.permessions import IsAdminOrSupervisor, IsAdminOrAgent, IsAdmin
 from analytics.models import GiftClaim, GiftStockHistory
 
 logger = logging.getLogger(__name__)
 
+# quatro plus game
 class GameViewSet(viewsets.ModelViewSet):
     queryset = Game.objects.all()
     serializer_class = GameSerializer
-    permission_classes = [IsAuthenticated, IsAdminOrSupervisor]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     @action(detail=True, methods=['post'])
     def draw_numbers(self, request, pk=None):
@@ -38,7 +39,7 @@ class GameViewSet(viewsets.ModelViewSet):
 class TicketViewSet(viewsets.ModelViewSet):
     queryset = Ticket.objects.all()
     serializer_class = TicketSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAdminOrAgent]
 
     def get_queryset(self):
         user = self.request.user
@@ -101,12 +102,12 @@ class TicketViewSet(viewsets.ModelViewSet):
 class GiftViewSet(viewsets.ModelViewSet):
     queryset = Gift.objects.all()
     serializer_class = GiftSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAdminOrAgent]
 
 class WinnerViewSet(viewsets.ModelViewSet):
     queryset = Winner.objects.all()
     serializer_class = WinnerSerializer
-    permission_classes = [IsAuthenticated, IsAdminOrSupervisor]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     @action(detail=True, methods=['post'])
     def claim_gift(self, request, pk=None):
@@ -136,3 +137,5 @@ class WinnerViewSet(viewsets.ModelViewSet):
         unclaimed = Winner.objects.filter(gift_claimed=False)
         serializer = self.get_serializer(unclaimed, many=True)
         return Response(serializer.data)
+
+# classic Quatro game normal quattro with order and all the numbers should match

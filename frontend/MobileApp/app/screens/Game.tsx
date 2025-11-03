@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { View, Text, Animated, Easing, Pressable, Share, Image, useWindowDimensions, ScrollView, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import NeonButton from '../components/NeonButton';
-import LottieView from 'lottie-react-native';
 import { styles } from './Game.styles';
 import { useLocalSearchParams, router } from 'expo-router';
 import { GameService } from '../services/GameService';
@@ -26,8 +25,8 @@ export default function Game({ navigation }: { navigation: any }) {
 
   const reels = 4;
   const digits = useMemo(() => Array.from({ length: 9 }, (_, i) => i + 1), []);
-  const extended = useMemo(() => [...digits, digits[0], digits[1]], [digits]);
-  const extendedLength = extended.length; // 11
+  const extended = useMemo(() => [...digits, ...digits, ...digits, ...digits, ...digits], [digits]);
+  const extendedLength = extended.length; // 45
 
   const [phase, setPhase] = useState<'idle' | 'spinning' | 'result'>('idle');
   const [result, setResult] = useState<number[]>(Array(reels).fill(0));
@@ -41,6 +40,7 @@ export default function Game({ navigation }: { navigation: any }) {
   const loopsRef = useRef<(Animated.CompositeAnimation | null)[]>(Array(reels).fill(null));
   const spinTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultPulse = useRef(new Animated.Value(1)).current;
+  const winningOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     animY.forEach(v => v.setValue(0));
@@ -92,9 +92,9 @@ export default function Game({ navigation }: { navigation: any }) {
       setResult(targets);
       setHasWon(has_won);
 
-      // 2s global progress
+      // 10s global progress
       progress.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }).start();
+      Animated.timing(progress, { toValue: 1, duration: 10000, easing: Easing.linear, useNativeDriver: true }).start();
 
       const period = cellH * extendedLength; // fixed cycle length for extended array
 
@@ -106,7 +106,7 @@ export default function Game({ navigation }: { navigation: any }) {
           Animated.timing(animY[i], {
             toValue: -period,
             duration: 600 + i * 80, // Faster and smoother
-            easing: Easing.linear,
+            easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           })
         );
@@ -114,7 +114,7 @@ export default function Game({ navigation }: { navigation: any }) {
         loop.start(() => {});
       }
 
-      // after 2s, stop loops and decelerate to exact targets sequentially
+      // after 10s, stop loops and decelerate to exact targets sequentially
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
       spinTimeoutRef.current = setTimeout(() => {
         // stop loops and normalize position
@@ -137,12 +137,20 @@ export default function Game({ navigation }: { navigation: any }) {
                 // choose a final position that continues downward to target
                 const k = Math.ceil((current - targetPos) / period);
                 const finalTo = targetPos - k * period;
-                Animated.timing(animY[i], {
+                // Create a new Animated.Value for JS-driven animation to avoid native driver conflict
+                const jsAnim = new Animated.Value(current);
+                animY[i].setValue(current);
+                Animated.timing(jsAnim, {
                   toValue: finalTo,
-                  duration: 1200 + i * 150,
+                  duration: 2000 + i * 300,
                   easing: Easing.bezier(0.22, 1, 0.36, 1),
-                  useNativeDriver: true,
-                }).start(() => resolve());
+                  useNativeDriver: false,
+                }).start((endResult: {finished: boolean}) => {
+                  if (endResult.finished) {
+                    animY[i].setValue(finalTo);
+                    resolve();
+                  }
+                });
               }, i * 300); // staggered stops
             })
           );
@@ -158,45 +166,37 @@ export default function Game({ navigation }: { navigation: any }) {
             animY[i].setValue(snapped);
           }
 
-          blink.setValue(1);
-          Animated.sequence([
-            Animated.timing(blink, { toValue: 0.2, duration: 80, useNativeDriver: true }),
-            Animated.timing(blink, { toValue: 1, duration: 80, useNativeDriver: true }),
-          ]).start(() => {
-            // show result just after reels are visually stopped and centered
-            setTimeout(() => {
-              // recompute visible digits from current positions to avoid any mismatch
-              const periodNow = cellH * extendedLength;
-              const visible = animY.map((v) => {
-                const val = (v as any).__getValue?.() ?? 0; // negative in [-period, 0]
-                const idx = Math.floor(((-val + cellH) / cellH)) % extendedLength;
-                return extended[idx];
-              });
-              setResult(targets);
-              setLuckyCombo(`${targets[0]}${targets[1]}${targets[2]}${targets[3]}`);
-              setPhase('result');
-              confettiKey.current += 1;
+          // show result immediately after reels are visually stopped and centered
+          setResult(targets);
+          setLuckyCombo(`${targets[0]}${targets[1]}${targets[2]}${targets[3]}`);
+          setPhase('result');
+          confettiKey.current += 1;
+          winningOpacity.setValue(0);
+          Animated.timing(winningOpacity, {
+            toValue: 1,
+            duration: 800,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: false,
+          }).start();
 
-              // Redirect to Result screen after a short delay
-              setTimeout(() => {
-                router.push({
-                  pathname: '/screens/Result',
-                  params: {
-                    ticketNumber: ticketNumber || '',
-                    agentId: agentId || '',
-                    numbers: JSON.stringify(numbers),
-                    result: JSON.stringify(targets),
-                    hasWon: hasWonLocal.toString(),
-                    luckyCombo: `${targets[0]}${targets[1]}${targets[2]}${targets[3]}`,
-                    gift: giftLocal || '',
-                    ticketId: ticketId || '',
-                  },
-                });
-              }, 3000); // 3 seconds delay to show the winning numbers
-            }, 180);
-          });
+          // Redirect to Result screen after a short delay
+          setTimeout(() => {
+            router.push({
+              pathname: '/screens/Result',
+              params: {
+                ticketNumber: ticketNumber || '',
+                agentId: agentId || '',
+                numbers: JSON.stringify(numbers),
+                result: JSON.stringify(targets),
+                hasWon: hasWonLocal.toString(),
+                luckyCombo: `${targets[0]}${targets[1]}${targets[2]}${targets[3]}`,
+                gift: giftLocal || '',
+                ticketId: ticketId || '',
+              },
+            });
+          }, 3000); // 3 seconds delay to show the winning numbers
         });
-      }, 2000);
+      }, 10000);
     } catch (error) {
       console.error('Error playing game:', error);
       // Fallback to local simulation if backend fails: generate random numbers and check if they match player's numbers
@@ -206,7 +206,7 @@ export default function Game({ navigation }: { navigation: any }) {
       setResult(targets);
       setHasWon(hasWonLocal);
       progress.setValue(0);
-      Animated.timing(progress, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: true }).start();
+      Animated.timing(progress, { toValue: 1, duration: 10000, easing: Easing.linear, useNativeDriver: true }).start();
 
       const period = cellH * extendedLength;
       for (let i = 0; i < reels; i++) {
@@ -215,7 +215,7 @@ export default function Game({ navigation }: { navigation: any }) {
           Animated.timing(animY[i], {
             toValue: -period,
             duration: 600 + i * 80,
-            easing: Easing.linear,
+            easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           })
         );
@@ -223,7 +223,7 @@ export default function Game({ navigation }: { navigation: any }) {
         loop.start(() => {});
       }
 
-      // after 2s, stop loops and decelerate to exact targets sequentially
+      // after 10s, stop loops and decelerate to exact targets sequentially
       if (spinTimeoutRef.current) clearTimeout(spinTimeoutRef.current);
       spinTimeoutRef.current = setTimeout(() => {
         // stop loops and normalize position
@@ -246,12 +246,20 @@ export default function Game({ navigation }: { navigation: any }) {
                 // choose a final position that continues downward to target
                 const k = Math.ceil((current - targetPos) / period);
                 const finalTo = targetPos - k * period;
-                Animated.timing(animY[i], {
+                // Create a new Animated.Value for JS-driven animation to avoid native driver conflict
+                const jsAnim = new Animated.Value(current);
+                animY[i].setValue(current);
+                Animated.timing(jsAnim, {
                   toValue: finalTo,
-                  duration: 1200 + i * 150,
+                  duration: 2000 + i * 300,
                   easing: Easing.bezier(0.22, 1, 0.36, 1),
-                  useNativeDriver: true,
-                }).start(() => resolve());
+                  useNativeDriver: false,
+                }).start((endResult: {finished: boolean}) => {
+                  if (endResult.finished) {
+                    animY[i].setValue(finalTo);
+                    resolve();
+                  }
+                });
               }, i * 300); // staggered stops
             })
           );
@@ -277,7 +285,7 @@ export default function Game({ navigation }: { navigation: any }) {
               // recompute visible digits from current positions to avoid any mismatch
               const periodNow = cellH * extendedLength;
               const visible = animY.map((v) => {
-                const val = (v as any).__getValue?.() ?? 0; // negative in [-period, 0]
+                const val = (v as any).__getValue?.() ?? 0; 
                 const idx = Math.floor(((-val + cellH) / cellH)) % extendedLength;
                 return extended[idx];
               });
@@ -285,6 +293,13 @@ export default function Game({ navigation }: { navigation: any }) {
               setLuckyCombo(`${targets[0]}${targets[1]}${targets[2]}${targets[3]}`);
               setPhase('result');
               confettiKey.current += 1;
+              winningOpacity.setValue(0);
+              Animated.timing(winningOpacity, {
+                toValue: 1,
+                duration: 800,
+                easing: Easing.out(Easing.quad),
+                useNativeDriver: false,
+              }).start();
 
               // Redirect to Result screen after a short delay
               setTimeout(() => {
@@ -301,11 +316,11 @@ export default function Game({ navigation }: { navigation: any }) {
                     ticketId: ticketId || '',
                   },
                 });
-              }, 3000); // 3 seconds delay to show the winning numbers
+              }, 3000); 
             }, 180);
           });
         });
-      }, 2000);
+      }, 10000);
     }
   };
 
@@ -361,51 +376,73 @@ export default function Game({ navigation }: { navigation: any }) {
               resizeMode="contain"
             />
             <View style={styles.reelsRow}>
-              {Array.from({ length: reels }).map((_, i) => (
-                <React.Fragment key={`slot-${i}`}>
-                  <View style={[styles.reelWindow, { height: viewportH }]}>
-                    <LinearGradient
-                      colors={["#071A2C", "#000"]}
-                      start={{ x: 0.5, y: 0 }}
-                      end={{ x: 0.5, y: 1 }}
-                      style={styles.reelGrad}
-                      pointerEvents="none"
-                    />
-                    <Animated.View
-                      style={{
-                        width: "100%",
-                        transform: [{ translateY: animY[i] }],
-                        opacity: phase === "result" ? blink : 1,
-                      }}
-                    >
-                      {extended.map((n, di) => (
-                        <View
-                          key={`d-${i}-${di}`}
-                          style={[
-                            di === 1 ? styles.middleDigitCell : styles.digitCell, // Middle cell (index 1) gets special border
-                            {
-                              height: cellH,
-                              width: "100%",
-                              transform: [{ scale: n === result[i] ? 1.1 : 1 }],
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.digitText,
-                              { fontSize: digitFont, lineHeight: digitFont },
-                            ]}
-                            allowFontScaling={false}
-                          >
-                            {n}
-                          </Text>
-                        </View>
-                      ))}
-                    </Animated.View>
-                  </View>
-                  {i < reels - 1 && <View style={styles.reelSep} />}
-                </React.Fragment>
-              ))}
+            {Array.from({ length: reels }).map((_, i) => (
+  <React.Fragment key={`slot-${i}`}>
+    <View style={[styles.reelWindow, { height: viewportH, position: 'relative' }]}>
+      <LinearGradient
+        colors={["#071A2C", "#000"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.reelGrad}
+        pointerEvents="none"
+      />
+
+      <Animated.View
+        style={{
+          width: "100%",
+          transform: [{ translateY: animY[i] }],
+        }}
+      >
+        {extended.map((n, di) => (
+          <View
+            key={`d-${i}-${di}`}
+            style={[
+              di === 1 ? styles.middleDigitCell : styles.digitCell,
+              {
+                height: cellH,
+                width: "100%",
+                transform: [{ scale: n === result[i] ? 1.1 : 1 }],
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.digitText,
+                { fontSize: digitFont, lineHeight: digitFont },
+              ]}
+              allowFontScaling={false}
+            >
+              {n}
+            </Text>
+          </View>
+        ))}
+      </Animated.View>
+
+      {/* 🔹 Highlight Border for Middle (Winning) Row */}
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: cellH, 
+          left: 0,
+          right: 0,
+          height: cellH,
+          borderWidth: 3,
+          borderColor: '#FFD700', 
+          borderRadius: 8,
+          shadowColor: '#FFD700',
+          shadowOpacity: 0.8,
+          shadowRadius: 10,
+          transform: [{ scale: resultPulse }], 
+          opacity: phase === 'result' ? 1 : 0.5,
+          zIndex: 10,
+        }}
+      />
+    </View>
+    {i < reels - 1 && <View style={styles.reelSep} />}
+  </React.Fragment>
+))}
+
             </View>
   
             <View style={styles.progressWrap}>
@@ -424,7 +461,7 @@ export default function Game({ navigation }: { navigation: any }) {
             </View>
   
             {phase === "result" && (
-              <View style={styles.winningRow}>
+              <Animated.View style={[styles.winningRow, { opacity: winningOpacity }]}>
                 <Text style={styles.winningLabel}>Numéros gagnants :</Text>
                 <View style={styles.winningNumbers}>
                   {result.map((num, i) => (
@@ -433,7 +470,7 @@ export default function Game({ navigation }: { navigation: any }) {
                     </Text>
                   ))}
                 </View>
-              </View>
+              </Animated.View>
             )}
           </View>
         </View>

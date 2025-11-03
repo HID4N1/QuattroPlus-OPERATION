@@ -26,6 +26,7 @@ export default function InfoScreen() {
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [ticketExists, setTicketExists] = useState<boolean | null>(null);
   const [checkingTicket, setCheckingTicket] = useState(false);
+  const [isQuattroPlus, setIsQuattroPlus] = useState(false);
   const groupedGifts = useMemo(() => {
     const groups: Record<string, Gift[]> = {};
     availableGifts.forEach(gift => {
@@ -37,8 +38,8 @@ export default function InfoScreen() {
   }, [availableGifts]);
   const ticketValid = useMemo(() => ticket.number.trim().length >= 4, [ticket.number]);
 
-  const parsedPrice = useMemo(() => parseFloat(price) || 0, [price]);
-  const priceValid = useMemo(() => parsedPrice > 7.5, [parsedPrice]);
+  const parsedPrice = useMemo(() => parseFloat(price.replace(',', '.')) || 0, [price]);
+  const priceValid = useMemo(() => parsedPrice >= 5, [parsedPrice]);
   const nextDisabled = useMemo(() => !ticket.number || !priceValid || !termsAccepted || ticketExists === true || checkingTicket, [ticket.number, priceValid, termsAccepted, ticketExists, checkingTicket]);
 
 
@@ -47,7 +48,7 @@ export default function InfoScreen() {
   const goNext = () => {
     router.push({
       pathname: '/screens/Quattro',
-      params: { ticketNumber: ticket.number, agentId, price, age_verified: ticket.age_verified ? 'true' : 'false' },
+      params: { ticketNumber: ticket.number, agentId, price, age_verified: ticket.age_verified ? 'true' : 'false', isQuattroPlus: isQuattroPlus ? 'true' : 'false' },
     });
   };
 
@@ -279,17 +280,6 @@ export default function InfoScreen() {
 
             </View>
 
-            {/* Entre de Ticket text */}
-            
-            {/* <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Animated.View style={{ transform: [{ rotate: rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
-                <AnimatedIcon emoji="🎟️" size={40} variant="pulse" />
-              </Animated.View>
-              <View>
-                <Text style={styles.title}>Entrée du Ticket</Text>
-              </View>
-            </View> */}
-
           </View>
 
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
@@ -339,8 +329,8 @@ export default function InfoScreen() {
           </Animated.View>
           <View style={styles.divider} />
           <View style={styles.formHeaderRow}>
-            <Text style={[styles.label, { marginTop: 0 }]}>Prix du ticket</Text>
-            <Text style={styles.hintText}>Min 7,5 MAD</Text>
+            <Text style={[styles.label, { marginTop: 0 }]}>Mise</Text>
+            <Text style={styles.hintText}>Min 5 MAD</Text>
           </View>
           <Animated.View style={[styles.inputRow, focused === 'price' ? styles.inputRowFocused : undefined, { borderColor: priceValid ? '#10B981' : (focused === 'price' ? colors.primaryBlue : '#E5E7EB') }]}>
             <Text style={styles.inputIcon}>💵</Text>
@@ -361,9 +351,29 @@ export default function InfoScreen() {
           <View style={{ height: 6 }} />
           <View style={styles.validationRow}>
             <Text style={[styles.helper, { color: price.length === 0 ? colors.textLight : priceValid ? colors.green : '#EF4444' }]}>
-              {price.length === 0 ? 'Entrez un prix supérieur à 7.5' : priceValid ? 'Prix valide' : 'Prix invalide'}
+              {price.length === 0 ? 'Entrez un prix supérieur ou égal à 5' : priceValid ? 'Prix valide' : 'Prix invalide'}
             </Text>
           </View>
+
+
+          {/* Is quattro plus check box */}
+          {parsedPrice >= 7.5 && (
+              <View style={{ marginTop: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <TouchableOpacity
+                    style={{ width: 20, height: 20, borderWidth: 2, borderColor: colors.primaryBlue, borderRadius: 4, marginRight: 8, backgroundColor: isQuattroPlus ? colors.primaryBlue : 'transparent', alignItems: 'center', justifyContent: 'center' }}
+                    onPress={() => setIsQuattroPlus(!isQuattroPlus)}
+                  >
+                    {isQuattroPlus && <Text style={{ color: 'white', fontSize: 14 }}>✓</Text>}
+                  </TouchableOpacity>
+                  <Text style={{ color: colors.textDark, fontSize: 14 }}>
+                    C'est un Quatro Plus
+                  </Text>
+                </View>
+              </View>
+            )}
+
+
           {/* Terms and Conditions checkbox */}
           <View style={{ marginTop: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -381,11 +391,13 @@ export default function InfoScreen() {
                   J'accepte les <Text style={{ color: colors.primaryBlue, textDecorationLine: 'underline' }}>conditions générales</Text>
                 </Text>
               </TouchableOpacity>
+
+
             </View>
           </View>
 
           {!priceValid && price.length > 0 && (
-            <Text style={styles.helper}>Le prix doit être supérieur à 7.5.</Text>
+            <Text style={styles.helper}>Le prix doit être supérieur ou égal à 5.</Text>
           )}
           </Animated.View>
 

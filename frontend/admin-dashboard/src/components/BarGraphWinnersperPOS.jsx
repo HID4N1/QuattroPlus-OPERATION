@@ -33,22 +33,92 @@ const BarGraphWinnersperPOS = () => {
             {
                 label: 'Winners Count',
                 data: data.map(item => item.winners_count),
-                backgroundColor: 'rgba(54, 162, 235, 0.7)',
-                borderColor: 'rgba(54, 162, 235, 1)',
+                backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                borderColor: '#059669',
                 borderWidth: 2,
+                borderRadius: 4,
+                borderSkipped: false,
+                hoverBackgroundColor: 'rgba(16, 185, 129, 1)',
             },
         ],
     };
 
     const options = {
         responsive: true,
+        maintainAspectRatio: false,
         plugins: {
             legend: {
                 position: 'top',
+                labels: {
+                    font: {
+                        family: 'Inter, sans-serif',
+                        size: 14,
+                        weight: 'bold',
+                    },
+                    color: '#374151',
+                },
             },
             title: {
                 display: true,
                 text: 'Winners per Point of Sale',
+                font: {
+                    family: 'Inter, sans-serif',
+                    size: 18,
+                    weight: 'bold',
+                },
+                color: '#111827',
+                padding: {
+                    top: 10,
+                    bottom: 30,
+                },
+            },
+            tooltip: {
+                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                titleColor: '#ffffff',
+                bodyColor: '#ffffff',
+                borderColor: '#059669',
+                borderWidth: 1,
+                cornerRadius: 8,
+                displayColors: false,
+                callbacks: {
+                    title: function(context) {
+                        return `Point of Sale: ${context[0].label}`;
+                    },
+                    label: function(context) {
+                        return `Winners: ${context.parsed.y}`;
+                    },
+                },
+            },
+        },
+        scales: {
+            x: {
+                grid: {
+                    display: false,
+                },
+                ticks: {
+                    font: {
+                        family: 'Inter, sans-serif',
+                        size: 12,
+                    },
+                    color: '#6b7280',
+                    maxRotation: 45,
+                    minRotation: 45,
+                },
+            },
+            y: {
+                beginAtZero: true,
+                grid: {
+                    display: true,
+                    color: 'rgba(156, 163, 175, 0.2)',
+                },
+                ticks: {
+                    font: {
+                        family: 'Inter, sans-serif',
+                        size: 12,
+                    },
+                    color: '#6b7280',
+                    stepSize: 1,
+                },
             },
         },
     };

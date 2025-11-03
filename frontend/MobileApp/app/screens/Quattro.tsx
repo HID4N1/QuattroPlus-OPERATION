@@ -16,11 +16,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { GameService } from '../services/GameService';
 
 export default function Quattro() {
-  const { ticketNumber, agentId, price, age_verified } = useLocalSearchParams<{
+  const { ticketNumber, agentId, price, age_verified, isQuattroPlus } = useLocalSearchParams<{
     ticketNumber?: string;
     agentId?: string;
     price?: string;
     age_verified?: string;
+    isQuattroPlus?: string;
   }>();
   const [numbers, setNumbers] = useState<string[]>(['', '', '', '']);
 
@@ -105,14 +106,15 @@ export default function Quattro() {
     }
 
     try {
-      const stake = parseFloat(price || '0');
+      const stake = parseFloat((price || '0').replace(',', '.'));
       const ageVerified = age_verified === 'true';
       const response = await GameService.createTicket(
         ticketNumber || '',
         agentId || '',
         numbers.map((n) => parseInt(n)),
         stake,
-        ageVerified
+        ageVerified,
+        isQuattroPlus === 'true'
       );
       const ticketId = response.id;
 
@@ -174,6 +176,8 @@ export default function Quattro() {
             <TouchableOpacity style={styles.autoFillButton} onPress={autoFill}>
               <Text style={styles.autoFillText}>🎲 Flash</Text>
             </TouchableOpacity>
+
+
 
             <Animated.View style={{ transform: [{ scale: buttonPulse }] }}>
               <TouchableOpacity
@@ -322,10 +326,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     height: 80,
     width: '100%',
-
-
-
-
-
   },
+
 });

@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 
 
 export const GameService = {
-  async createTicket(ticketNumber: string, agentId: string, numbers: number[], stake: number, age_verified: boolean = false) {
+  async createTicket(ticketNumber: string, agentId: string, numbers: number[], stake: number, age_verified: boolean = false, Is_quatro_plus: boolean = false) {
     try {
       const token = await SecureStore.getItemAsync('access_token');
       if (!token) {
@@ -18,6 +18,7 @@ export const GameService = {
         numbers: numbers,
         stake: stake,
         age_verified: age_verified,
+        Is_quatro_plus: Is_quatro_plus,
       }, {
         headers: {
           'Authorization': `Bearer ${token}`,

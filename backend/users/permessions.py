@@ -34,3 +34,11 @@ class IsAdminOrSupervisor(permissions.BasePermission):
 
     def has_permission(self, request, view):
         return request.user and request.user.role in ['ADMIN', 'SUPERVISOR']
+
+class IsAdminOrAgent(permissions.BasePermission):
+    """
+    Custom permission to allow admin or agent users.
+    """
+
+    def has_permission(self, request, view):
+        return request.user and request.user.role in ['ADMIN', 'AGENT']
