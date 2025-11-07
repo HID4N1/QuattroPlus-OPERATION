@@ -1,15 +1,27 @@
-# Gift stake thresholds
 GIFT_RANGES = {
     'A': {'min': 50, 'max': float('inf')},  # 50+
-    'B': {'min': 12, 'max': 50},           # 12-50
-    'C': {'min': 5, 'max': 12},            # 5-12
+    'B': {'min': 10, 'max': 50},           # 10-50
+    'C': {'min': 5, 'max': 10},            # 5-10
 }
 
-# Campaign schedule (12 days)
+
+
 CAMPAIGN_DAYS = 12
 
-# Total campaign winners should be 5000 possible add 2000
-TOTAL_CAMPAIGN_WINNERS = 5500
+# Total campaign winners
+TOTAL_CAMPAIGN_WINNERS = 5000
+
+# Gift stock percentages by range
+RANGE_PERCENTAGES = {
+    'A': 0.10,  # 10%
+    'B': 0.30,  # 30%
+    'C': 0.60,  # 60%
+}
+TOTAL_RANGE_WINNERS = {
+    'A': int(TOTAL_CAMPAIGN_WINNERS * RANGE_PERCENTAGES['A']),
+    'B': int(TOTAL_CAMPAIGN_WINNERS * RANGE_PERCENTAGES['B']),
+    'C': int(TOTAL_CAMPAIGN_WINNERS * RANGE_PERCENTAGES['C']),
+}
 
 # Initial quota targets (decreasing, summing to 5500)
 INITIAL_QUOTA_TARGETS = {
@@ -26,6 +38,8 @@ INITIAL_QUOTA_TARGETS = {
     11: 300,
     12: 265,
 }
+
+
 
 # Game rules
 GAME_RULES = {

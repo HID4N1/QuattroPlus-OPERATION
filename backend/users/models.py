@@ -9,7 +9,8 @@ class PointOfSale(models.Model):
     Model representing a point of sale location.
     """
     name = models.CharField(max_length=100)
-    adress = models.CharField(max_length=255)  # Note: Typo in 'adress', should be 'address'
+    address = models.CharField(max_length=255)
+    city = models.CharField(max_length=100, null=True, blank=True)
 
     def __str__(self):
         return self.name

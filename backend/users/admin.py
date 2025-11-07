@@ -8,7 +8,8 @@ class PointOfSaleAdmin(admin.ModelAdmin):
     """
     Admin interface for PointOfSale model.
     """
-    list_display = ('name', 'adress')
+    list_display = ('name', 'address', 'city')
+    list_filter = ('city',)
 
 class CustomUserAdmin(UserAdmin):
     """

@@ -33,16 +33,19 @@ const CourbeGraphWinnersByDate = () => {
             {
                 label: 'Winners Count',
                 data: data.map(item => parseInt(item.winners_count, 10)),
-                borderColor: '#1e40af',
-                backgroundColor: 'rgba(30, 64, 175, 0.1)',
-                borderWidth: 3,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                borderWidth: 2,
                 tension: 0.4,
                 fill: true,
-                pointBackgroundColor: '#1e40af',
+                pointBackgroundColor: '#2563eb',
                 pointBorderColor: '#ffffff',
                 pointBorderWidth: 2,
-                pointRadius: 5,
-                pointHoverRadius: 7,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointHoverBackgroundColor: '#1d4ed8',
+                pointHoverBorderColor: '#ffffff',
+                pointHoverBorderWidth: 2,
             },
         ],
     };
@@ -52,41 +55,44 @@ const CourbeGraphWinnersByDate = () => {
         maintainAspectRatio: false,
         plugins: {
             legend: {
-                position: 'top',
-                labels: {
-                    font: {
-                        family: 'Inter, sans-serif',
-                        size: 14,
-                        weight: 'bold',
-                    },
-                    color: '#374151',
-                },
+                display: false,
             },
             title: {
                 display: true,
                 text: 'Winners per Day',
                 font: {
                     family: 'Inter, sans-serif',
-                    size: 18,
-                    weight: 'bold',
+                    size: 16,
+                    weight: '600',
                 },
-                color: '#111827',
+                color: '#0f172a',
                 padding: {
-                    top: 10,
-                    bottom: 30,
+                    top: 8,
+                    bottom: 20,
                 },
+                align: 'start',
             },
             tooltip: {
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                backgroundColor: '#1e293b',
                 titleColor: '#ffffff',
                 bodyColor: '#ffffff',
-                borderColor: '#1e40af',
+                borderColor: '#2563eb',
                 borderWidth: 1,
-                cornerRadius: 8,
+                cornerRadius: 6,
+                padding: 12,
                 displayColors: false,
+                titleFont: {
+                    family: 'Inter, sans-serif',
+                    size: 13,
+                    weight: '600',
+                },
+                bodyFont: {
+                    family: 'Inter, sans-serif',
+                    size: 13,
+                },
                 callbacks: {
                     title: function(context) {
-                        return `Date: ${context[0].label}`;
+                        return context[0].label;
                     },
                     label: function(context) {
                         return `Winners: ${context.parsed.y}`;
@@ -97,37 +103,50 @@ const CourbeGraphWinnersByDate = () => {
         scales: {
             x: {
                 grid: {
-                    display: true,
-                    color: 'rgba(156, 163, 175, 0.2)',
+                    display: false,
+                },
+                border: {
+                    display: false,
                 },
                 ticks: {
                     font: {
                         family: 'Inter, sans-serif',
-                        size: 12,
+                        size: 11,
                     },
-                    color: '#6b7280',
+                    color: '#64748b',
+                    maxRotation: 45,
+                    minRotation: 0,
                 },
             },
             y: {
                 beginAtZero: true,
                 grid: {
                     display: true,
-                    color: 'rgba(156, 163, 175, 0.2)',
+                    color: '#f1f5f9',
+                    drawBorder: false,
+                },
+                border: {
+                    display: false,
                 },
                 ticks: {
                     font: {
                         family: 'Inter, sans-serif',
-                        size: 12,
+                        size: 11,
                     },
-                    color: '#6b7280',
+                    color: '#64748b',
                     stepSize: 1,
+                    padding: 8,
                 },
             },
         },
         elements: {
             point: {
-                hoverBorderWidth: 3,
+                hoverBorderWidth: 2,
             },
+        },
+        interaction: {
+            intersect: false,
+            mode: 'index',
         },
     };
 

@@ -33,12 +33,12 @@ const BarGraphWinnersperPOS = () => {
             {
                 label: 'Winners Count',
                 data: data.map(item => item.winners_count),
-                backgroundColor: 'rgba(16, 185, 129, 0.8)',
-                borderColor: '#059669',
-                borderWidth: 2,
-                borderRadius: 4,
+                backgroundColor: '#2563eb',
+                borderColor: '#2563eb',
+                borderWidth: 0,
+                borderRadius: 6,
                 borderSkipped: false,
-                hoverBackgroundColor: 'rgba(16, 185, 129, 1)',
+                hoverBackgroundColor: '#1d4ed8',
             },
         ],
     };
@@ -48,41 +48,44 @@ const BarGraphWinnersperPOS = () => {
         maintainAspectRatio: false,
         plugins: {
             legend: {
-                position: 'top',
-                labels: {
-                    font: {
-                        family: 'Inter, sans-serif',
-                        size: 14,
-                        weight: 'bold',
-                    },
-                    color: '#374151',
-                },
+                display: false,
             },
             title: {
                 display: true,
                 text: 'Winners per Point of Sale',
                 font: {
                     family: 'Inter, sans-serif',
-                    size: 18,
-                    weight: 'bold',
+                    size: 16,
+                    weight: '600',
                 },
-                color: '#111827',
+                color: '#0f172a',
                 padding: {
-                    top: 10,
-                    bottom: 30,
+                    top: 8,
+                    bottom: 20,
                 },
+                align: 'start',
             },
             tooltip: {
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                backgroundColor: '#1e293b',
                 titleColor: '#ffffff',
                 bodyColor: '#ffffff',
-                borderColor: '#059669',
+                borderColor: '#2563eb',
                 borderWidth: 1,
-                cornerRadius: 8,
+                cornerRadius: 6,
+                padding: 12,
                 displayColors: false,
+                titleFont: {
+                    family: 'Inter, sans-serif',
+                    size: 13,
+                    weight: '600',
+                },
+                bodyFont: {
+                    family: 'Inter, sans-serif',
+                    size: 13,
+                },
                 callbacks: {
                     title: function(context) {
-                        return `Point of Sale: ${context[0].label}`;
+                        return context[0].label;
                     },
                     label: function(context) {
                         return `Winners: ${context.parsed.y}`;
@@ -95,12 +98,15 @@ const BarGraphWinnersperPOS = () => {
                 grid: {
                     display: false,
                 },
+                border: {
+                    display: false,
+                },
                 ticks: {
                     font: {
                         family: 'Inter, sans-serif',
-                        size: 12,
+                        size: 11,
                     },
-                    color: '#6b7280',
+                    color: '#64748b',
                     maxRotation: 45,
                     minRotation: 45,
                 },
@@ -109,15 +115,20 @@ const BarGraphWinnersperPOS = () => {
                 beginAtZero: true,
                 grid: {
                     display: true,
-                    color: 'rgba(156, 163, 175, 0.2)',
+                    color: '#f1f5f9',
+                    drawBorder: false,
+                },
+                border: {
+                    display: false,
                 },
                 ticks: {
                     font: {
                         family: 'Inter, sans-serif',
-                        size: 12,
+                        size: 11,
                     },
-                    color: '#6b7280',
+                    color: '#64748b',
                     stepSize: 1,
+                    padding: 8,
                 },
             },
         },

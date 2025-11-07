@@ -1,4 +1,6 @@
-import MLKitOCR from 'react-native-mlkit-ocr';
+// Import the legacy API to maintain compatibility
+import * as FileSystem from 'expo-file-system/legacy';
+
 
 interface TicketData {
   trns: string | null;
@@ -9,20 +11,73 @@ interface TicketData {
 }
 
 class OcrService {
+  // OCR.space API endpoint - free tier
+  private static readonly OCR_API_URL = 'https://api.ocr.space/parse/image';
+  // Free API key for OCR.space - this is a public key for the free tier
+  private static readonly OCR_API_KEY = 'K81844132388957';
+  
   /**
-   * Extracts text from an image URI using ML Kit OCR.
+   * Extracts text from an image URI using OCR.space API (free tier).
    * @param {string} imageUri - The URI of the image to process.
    * @returns {Promise<string>} - The extracted text.
    */
   static async extractTextFromImage(imageUri: string): Promise<string> {
     try {
-      const result = await MLKitOCR.detectFromUri(imageUri);
-      // Combine all text from blocks
-      const extractedText = result.map(block => block.text).join(' ');
-      return extractedText;
+      // Convert image to base64 using the legacy API
+      // Note: For future updates, consider migrating to the new File/Directory classes
+      const base64Image = await FileSystem.readAsStringAsync(imageUri, {
+        encoding: 'base64',
+      });
+      
+      // Create form data for the API request
+      const formData = new FormData();
+      formData.append('base64Image', `data:image/jpeg;base64,${base64Image}`);
+      formData.append('language', 'fre'); 
+      formData.append('isOverlayRequired', 'false');
+      formData.append('filetype', 'jpg');
+      formData.append('detectOrientation', 'true');
+      formData.append('OCREngine', '2'); 
+      
+      // Call OCR.space API
+      const response = await fetch(this.OCR_API_URL, {
+        method: 'POST',
+        headers: {
+          'apikey': this.OCR_API_KEY,
+        },
+        body: formData,
+      });
+      
+      const data = await response.json();
+      
+      // Check if the API returned an error
+      if (!data.IsErroredOnProcessing && data.ParsedResults && data.ParsedResults.length > 0) {
+        return data.ParsedResults[0].ParsedText;
+      } else {
+        const errorMessage = data.ErrorMessage || 'Unknown API error';
+        console.error('OCR API Error:', errorMessage);
+        throw new Error(`Failed to extract text from image: OCR API error - ${errorMessage}`);
+      }
     } catch (error) {
       console.error('OCR Error:', error);
-      throw new Error('Failed to extract text from image');
+      
+      // Provide more specific error information based on error type
+      let errorMessage = 'Failed to extract text from image';
+      
+      if (error instanceof TypeError) {
+        errorMessage += `: Network or parsing error - ${error.message}`;
+      } else if (error instanceof Error) {
+        // If it's already our custom error with details, don't modify it
+        if (error.message.startsWith('Failed to extract text from image:')) {
+          throw error;
+        }
+        errorMessage += `: ${error.message}`;
+      } else if (typeof error === 'string') {
+        errorMessage += `: ${error}`;
+      } else {
+        errorMessage += ': Unknown error occurred';
+      }
+      
+      throw new Error(errorMessage);
     }
   }
 
@@ -42,13 +97,18 @@ class OcrService {
 
     // Normalize text for easier matching
     const normalizedText = text.replace(/\s+/g, ' ').toUpperCase();
+    console.log('Normalized OCR Text:', normalizedText);
 
-    // Regex patterns for extraction
+    // Improved regex patterns based on the sample ticket
     const trnsPattern = /TRNS\s*[:\-]?\s*([A-Z0-9]+)/i;
-    const montantPattern = /MONTANT\s*A\s*PAYER\s*[:\-]?\s*([\d.,]+)/i;
-    const dateTimePattern = /(\d{2}\/\d{2}\/\d{4})\s+(\d{2}:\d{2})/;
+    const montantPattern = /MONTANT\s*[AÀ]\s*PAYER\s*[:\-]?\s*([\d.,]+)/i;
+    const dateTimePattern = /(\d{2}\/\d{2}\/\d{4})\s+(\d{2}[:.]\d{2}(?:[:.]\d{2})?)/;
     const crcPattern = /CRC\s*[:\-]?\s*([A-Z0-9]+)/i;
-    const detaillantPattern = /DETAILLANT\s*[:\-]?\s*([A-Z\s]+)/i;
+    const detaillantPattern = /D[EÉ]TAILLANT\s*[:\-]?\s*([A-Z0-9]+)/i;
+    
+    // Alternative patterns for backup matching
+    const altMontantPattern = /MISE\s*[:\-]?\s*([\d.,]+)/i;
+    const altDateTimePattern = /TIRAGE\s+DU\s+(\d{2}\/\d{2}\/\d{4})\s+HEURE\s*[:\-]?\s*(\d{2}:\d{2})/i;
 
     // Extract TRNS
     const trnsMatch = normalizedText.match(trnsPattern);
@@ -102,3 +162,4 @@ class OcrService {
 
 export default OcrService;
 export type { TicketData };
+

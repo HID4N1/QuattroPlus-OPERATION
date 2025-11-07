@@ -2,10 +2,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
   background: #ffffff;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
 .gift-stats-list-item:hover {
@@ -19,7 +19,8 @@
 .gift-info {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
+  flex: 1;
 }
 
 .gift-name {
@@ -27,23 +28,74 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: #0f172a;
+  line-height: 1.25;
 }
 
 .gift-range {
   font-family: 'Inter', sans-serif;
   font-size: 0.75rem;
   color: #64748b;
+  line-height: 1.5;
 }
 
 .gift-stats {
   display: flex;
-  gap: 1rem;
+  gap: 1.25rem;
   align-items: center;
 }
 
 .stat {
   font-family: 'Inter', sans-serif;
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: 0.8125rem;
+  color: #1e293b;
   font-weight: 500;
+  line-height: 1.5;
+}
+
+.stat strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .gift-stats-list-item {
+    padding: 0.875rem 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  
+  .gift-info {
+    gap: 0.25rem;
+  }
+  
+  .gift-name {
+    font-size: 0.8125rem;
+  }
+  
+  .gift-range {
+    font-size: 0.6875rem;
+  }
+  
+  .gift-stats {
+    gap: 1rem;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  
+  .stat {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .gift-stats-list-item {
+    padding: 0.75rem 0.875rem;
+  }
+  
+  .gift-stats {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
 }

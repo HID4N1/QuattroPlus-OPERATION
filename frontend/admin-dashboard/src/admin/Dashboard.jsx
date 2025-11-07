@@ -43,34 +43,71 @@ const Dashboard = () => {
   }, []);
 
   if (loading) {
-    return <div className="p-6">Loading...</div>;
+    return (
+      <div className="dashboard-container">
+        <Header />
+        <div className="dashboard-content">
+          <div className="loading-state">
+            <div className="loading-spinner"></div>
+            <p>Loading dashboard data...</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="p-6">Error: {error}</div>;
+    return (
+      <div className="dashboard-container">
+        <Header />
+        <div className="dashboard-content">
+          <div className="error-state">
+            <p>Error: {error}</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="dashboard-container">
       <Header />
-      <div className="p-6 pt-24">
-        <h1 className="text-3xl font-bold mb-6">Admin Dashboard</h1>
+      
+      <div className="dashboard-content">
+        {/* Dashboard Header */}
+        <div className="dashboard-header">
+          <h1 className="dashboard-title">Admin Dashboard</h1>
+          <p className="dashboard-subtitle">Monitor your game analytics and manage your team</p>
+        </div>
 
         <div className="dashboard-main">
-          {/* Stats Cards at the top */}
-          <div className="stats-section">
+          {/* Stats Cards Section */}
+          <section className="stats-section">
             <div className="stats-cards-container">
-              <StatsCard title="Total Winners" value={data.winnersPerPOS.reduce((sum, item) => sum + item.winners_count, 0)} />
-              <StatsCard title="Total Plays" value={data.totalPlays.reduce((sum, item) => sum + item.total_plays, 0)} />
-              <StatsCard title="Active POS" value={data.posStatistics.length} />
-              <StatsCard title="Total Gift Stock" value={data.giftStockLevels.reduce((sum, item) => sum + item.stock_quantity, 0)} />
+              <StatsCard 
+                title="Total Winners" 
+                value={data.winnersPerPOS.reduce((sum, item) => sum + item.winners_count, 0)} 
+              />
+              <StatsCard 
+                title="Total Plays" 
+                value={data.totalPlays.reduce((sum, item) => sum + item.total_plays, 0)} 
+              />
+              <StatsCard 
+                title="Active POS" 
+                value={data.posStatistics.length} 
+              />
+              <StatsCard 
+                title="Total Gift Stock" 
+                value={data.giftStockLevels.reduce((sum, item) => sum + item.stock_quantity, 0)} 
+              />
             </div>
-          </div>
+          </section>
 
-          {/* Charts and Lists side by side */}
+          {/* Main Content: Charts and Lists */}
           <div className="charts-and-lists">
-            {/* Charts */}
-            <div className="charts-section">
+            {/* Charts Section */}
+            <section className="charts-section">
+              <h2 className="section-title">Analytics Overview</h2>
               <div className="charts-container">
                 <div className="chart-card">
                   <BarGraphWinnersperPOS data={data.winnersPerPOS} />
@@ -85,25 +122,23 @@ const Dashboard = () => {
                   <PieGraphTotalPlays data={data.totalPlays} />
                 </div>
               </div>
-           {/* Gift Statistics Cards */}
-          <div className="gift-stats-section">
-            <h2 className="text-2xl font-bold mb-4">Gift Statistics</h2>
-              <div className="gift-stats-cards-container">
-                {data.giftStatistics.map((gift, index) => (
-                  <GiftStatsCard key={index} gift={gift} />
-                ))}
-              </div>
-          </div>
-            </div>
 
-            {/* User Lists */}
-            <div className="lists-section">
-              <div className="grid grid-cols-1 gap-6">
-                <SupervisorList />
-                <br />
-                <AgentList />
+              {/* Gift Statistics Section */}
+              <div className="gift-stats-section">
+                <h2 className="section-title">Gift Statistics</h2>
+                <div className="gift-stats-list-container">
+                  {data.giftStatistics.map((gift, index) => (
+                    <GiftStatsCard key={index} gift={gift} />
+                  ))}
+                </div>
               </div>
-            </div>
+            </section>
+
+            {/* User Lists Section */}
+            <section className="lists-section">
+              <SupervisorList />
+              <AgentList />
+            </section>
           </div>
         </div>
       </div>

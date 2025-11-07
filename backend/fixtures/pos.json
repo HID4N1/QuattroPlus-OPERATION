@@ -1,402 +1,614 @@
 [
-{
-  "model": "users.pointofsale",
-  "pk": 1,
-  "fields": {
-    "name": "POS 1",
-    "adress": "Address 1"
+  {
+    "model": "users.pointofsale",
+    "pk": 1,
+    "fields": {
+      "name": "MR9030",
+      "address": "Avenue Med V N°82 Centre Ville  3 , 0  Fnideq (Mun.) (M'Diq-Fnideq)",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 2,
+    "fields": {
+      "name": "MR9034",
+      "address": "Rue Mohamed Zerktouni Kissariat Med Yousri   6 , 0  Fnideq (Mun.) (M'Diq-Fnideq)",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 3,
+    "fields": {
+      "name": "MR9228",
+      "address": "HAY BEN DIBAN AV ANOUAL N° 305 FNIDC",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 4,
+    "fields": {
+      "name": "MR9082",
+      "address": "Avenue Mohamed V  246 , 0  Fnideq (Mun.) (M'Diq-Fnideq)",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 5,
+    "fields": {
+      "name": "MR9041",
+      "address": "Rue Tan-Tan  Hay Gharbaoui  27 , 0  Fnideq (Mun.) (M'Diq-Fnideq)",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 6,
+    "fields": {
+      "name": "MR9045",
+      "address": "Avenue Mouahidine lot Amira  8 , 0  Fnideq (Mun.) (M'Diq-Fnideq)",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 7,
+    "fields": {
+      "name": "MR9105",
+      "address": "Rue Kissariat Farah, Imm 35, Fnideq  22 , 0  Fnideq (Mun.) (M'Diq-Fnideq)",
+      "city": "FNIDEQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 8,
+    "fields": {
+      "name": "MR9028",
+      "address": "Avenue Mohamed V   76 , 0  Ksar El Kebir (Mun.) (Larache)",
+      "city": "KSAR EL KEBIR"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 9,
+    "fields": {
+      "name": "MR9188",
+      "address": "Rue IMM NIL  SOUIKA  23 , 0  Ksar El Kebir (Mun.) (Larache)",
+      "city": "KSAR EL KEBIR"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 10,
+    "fields": {
+      "name": "MR9029",
+      "address": "Rue de Larache    6 , 0  Ksar El Kebir (Mun.) (Larache)",
+      "city": "KSAR EL KEBIR"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 11,
+    "fields": {
+      "name": "MR9000",
+      "address": "Rue Lalla Fatima Andaloussia        4 , 0  Ksar El Kebir (Mun.) (Larache)",
+      "city": "KSAR EL KEBIR"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 12,
+    "fields": {
+      "name": "MR9194",
+      "address": "21 AV MOULAY ISMAIL LARACHE",
+      "city": "LARACHE"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 13,
+    "fields": {
+      "name": "MR9009",
+      "address": "Rue Ibn Khaldoun \"Café Madrid\"   7 , 0  Larache (Mun.) (Larache)",
+      "city": "LARACHE"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 14,
+    "fields": {
+      "name": "MR9027",
+      "address": "Avenue Youssef Ben Tachefine   19 , 0  Larache (Mun.) (Larache)",
+      "city": "LARACHE"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 15,
+    "fields": {
+      "name": "MR9012",
+      "address": "Boulevard Moulay Driss   8 , 0  Larache (Mun.) (Larache)",
+      "city": "LARACHE"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 16,
+    "fields": {
+      "name": "MR9080",
+      "address": "Avenue Oued El Makhazine   7 , 0  Larache (Mun.) (Larache)",
+      "city": "LARACHE"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 17,
+    "fields": {
+      "name": "MR9038",
+      "address": "Rue Abdelkrim Khattabi   9 , 0  M'Diq (Mun.) (M'Diq-Fnideq)",
+      "city": "M'DIQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 18,
+    "fields": {
+      "name": "MR9124",
+      "address": "Avenue Sidi Yahya  0 , 92300  M'Diq (Mun.) (M'Diq-Fnideq)",
+      "city": "M'DIQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 19,
+    "fields": {
+      "name": "MR9072",
+      "address": "Rue Khalid Bnou Al Oualid, Imm Zekra  snc , 0  M'Diq (Mun.) (M'Diq-Fnideq)",
+      "city": "M'DIQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 20,
+    "fields": {
+      "name": "MR9198",
+      "address": "Avenue HAY SALAM AV IMAM BOUKHARI N 32  0 , 93200  M'Diq (Mun.) (M'Diq-Fnideq)",
+      "city": "M'DIQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 21,
+    "fields": {
+      "name": "MR9040",
+      "address": "Rue  Abi Hassan Chadli   snc , 0  M'Diq (Mun.) (M'Diq-Fnideq)",
+      "city": "M'DIQ"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 22,
+    "fields": {
+      "name": "MR9057",
+      "address": "Avenue My Hassan Local  15 , 0  Martil (Mun.) (M'Diq-Fnideq)",
+      "city": "MARTIL"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 23,
+    "fields": {
+      "name": "MR9089",
+      "address": "Avenue Tarik Bnou Ziad  9 , 0  Martil (Mun.) (M'Diq-Fnideq)",
+      "city": "MARTIL"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 24,
+    "fields": {
+      "name": "MR9168",
+      "address": "Avenue AV AL MOUKAWAMA N°333  0 , 0  Martil (Mun.) (M'Diq-Fnideq)",
+      "city": "MARTIL"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 25,
+    "fields": {
+      "name": "MR9274",
+      "address": "AV JADIDA N 08 LOT KARIM MARTIL",
+      "city": "MARTIL"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 26,
+    "fields": {
+      "name": "MR9095",
+      "address": "Avenue Hassan 2, Kaissaria Andalus, Martil    50 , 0  Martil (Mun.) (M'Diq-Fnideq)",
+      "city": "MARTIL"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 27,
+    "fields": {
+      "name": "MR9096",
+      "address": "Avenue Zerktouni, Imm 34, Tanger  2 , 0  Tanger-Assilah (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 28,
+    "fields": {
+      "name": "MR9006",
+      "address": "Avenue Moussa Ben Noussair   53 , 0  Tanger-Médina (Arrond.) (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 29,
+    "fields": {
+      "name": "MR9103",
+      "address": "Avenue Chahid Abdeslam Ben Bouhout , Lot Salima, Tanger    85 , 0  Tanger-Assilah (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 30,
+    "fields": {
+      "name": "MR9207",
+      "address": "Courtyard PLACE 9 AVRIL KISSARIAT CINEMA RIF MAGASIN N 29 TANGER  0 , 90060  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 31,
+    "fields": {
+      "name": "MR9087",
+      "address": "Rue Oued Ahardane  9 , 0  Tanger-Assilah (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 32,
+    "fields": {
+      "name": "MR9016",
+      "address": "Rue Golden Beach  Rte de l'Aviation  5 2 , 0  Tanger-Assilah (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 33,
+    "fields": {
+      "name": "MR9111",
+      "address": "Rue Badi El Baghdadi, Local N° 02, Lot Sanae 2  1 , 0  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 34,
+    "fields": {
+      "name": "MR9046",
+      "address": "Avenue My Ali Cherif Beni Makkada Kissariat Tarik   35 , 0  Bni Makada (Arrond.) (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 35,
+    "fields": {
+      "name": "MR9137",
+      "address": "Avenue Complexe Ifrane Imm 251 GH 27 Magasin  n 5 Route de Rabat   , 0  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 36,
+    "fields": {
+      "name": "MR9086",
+      "address": "Block 3 Immb 2 Complexe Al Irfane  1 , 0  Tanger-Assilah (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 37,
+    "fields": {
+      "name": "MR9290",
+      "address": "N 77 AVENUE HAROUN ERRACHID TANGER",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 38,
+    "fields": {
+      "name": "MR9119",
+      "address": "Rue CHAHID ABDELHADI FLORENCIA  9 , 90000  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 39,
+    "fields": {
+      "name": "MR9276",
+      "address": "5 AV YACOUB MANSOUR RES OUARDA TANGER",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 40,
+    "fields": {
+      "name": "MR9115",
+      "address": "Square de France   13 , 0  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 41,
+    "fields": {
+      "name": "MR9020",
+      "address": "Rue d'Italie, Kissariat Medina Grand Socco  4 , 0  Tanger-Médina (Arrond.) (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 42,
+    "fields": {
+      "name": "MR9187",
+      "address": "Avenue OMAR IBN KHATTAB RESIDENCE PALOMAS LOCAL N°1 ET N°2  3 , 0  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 43,
+    "fields": {
+      "name": "MR9002",
+      "address": "Boulevard Prince Héritier   20 , 0  Tanger-Médina (Arrond.) (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 44,
+    "fields": {
+      "name": "MR9064",
+      "address": "Rue 155 Hay Ibn Batouta  2 , 0  Charf-Souani (Arrond.) (Tanger-Assilah)",
+      "city": "TANGER"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 45,
+    "fields": {
+      "name": "MR9204",
+      "address": "Avenue AV MOHAMED DAOUD  0 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 46,
+    "fields": {
+      "name": "MR9264",
+      "address": "AVENUE HAJ MOHAMRD BENNOUNA JENAN HARRAK N 10 TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 47,
+    "fields": {
+      "name": "MR9223",
+      "address": "HAY NAKATA SOUK NAKATA N° 15- TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 48,
+    "fields": {
+      "name": "MR9272",
+      "address": "RUE MAARAKAT ANOUAL N2 TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 49,
+    "fields": {
+      "name": "MR9265",
+      "address": "AV OTMAN BEN AFFAN ZKT 28 N 326 TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 50,
+    "fields": {
+      "name": "MR9261",
+      "address": "Avenue AVENUE TAHRIR N°9 TETOUN  0 , 93000  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 51,
+    "fields": {
+      "name": "MR9263",
+      "address": "AV CHEFCHAOUEN N 62 TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 52,
+    "fields": {
+      "name": "MR9281",
+      "address": "AV ARBAOUA RUE 2 KOUILMA TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 53,
+    "fields": {
+      "name": "MR9047",
+      "address": "Avenue Prince Héritier Sidi Med    9 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 54,
+    "fields": {
+      "name": "MR9190",
+      "address": "Avenue MOSAID AHMED MRABET ZNK 13  01 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 55,
+    "fields": {
+      "name": "MR9019",
+      "address": "Avenue Abdelkarim El Khattabi   143 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 56,
+    "fields": {
+      "name": "MR9008",
+      "address": "Rue Charii Al Quods, av Baït Lahm Mellah  A.Médina  46 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 57,
+    "fields": {
+      "name": "MR9101",
+      "address": "Rue Zt Inbiat, Abou Baker Saddik    6 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 58,
+    "fields": {
+      "name": "MR9049",
+      "address": "Avenue Omar Mokhtar  Taboula  14 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 59,
+    "fields": {
+      "name": "MR9023",
+      "address": "Avenue El Mamoun, Derb Sahraoui  Café Maure   13 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 60,
+    "fields": {
+      "name": "MR9003",
+      "address": "Avenue Abdelkrim khattabi   181 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 61,
+    "fields": {
+      "name": "MR9011",
+      "address": "Avenue Mohammed V   26 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 62,
+    "fields": {
+      "name": "MR9177",
+      "address": "Quartier LOT KALILECH  HOMA TANJOUA TOUABEL SOUFLA  N°52 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 63,
+    "fields": {
+      "name": "MR9066",
+      "address": "Avenue 10 Mai et Av Tarik Ibn Ziad   10 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 64,
+    "fields": {
+      "name": "MR9048",
+      "address": "Avenue Abdelkrim Khattabi rue Ghafiki   8 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 65,
+    "fields": {
+      "name": "MR9005",
+      "address": "Avenue Mohammed V    27 , 0  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 66,
+    "fields": {
+      "name": "MR9197",
+      "address": "Avenue AV OTMAN BEN AFFAN N 185  0 , 93000  Tétouan (Tétouan)",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 67,
+    "fields": {
+      "name": "MR9298",
+      "address": "AV AHMED GHANMIA N 21 A TETOUAN",
+      "city": "TETOUAN"
+    }
+  },
+  {
+    "model": "users.pointofsale",
+    "pk": 68,
+    "fields": {
+      "name": "MR9145",
+      "address": "Avenue Mohamed 6 Lotissement florencia RDC  7 , 0  Tanger (Tanger-Assilah)",
+      "city": "TANGER"
+    }
   }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 2,
-  "fields": {
-    "name": "POS 2",
-    "adress": "Address 2"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 3,
-  "fields": {
-    "name": "POS 3",
-    "adress": "Address 3"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 4,
-  "fields": {
-    "name": "POS 4",
-    "adress": "Address 4"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 5,
-  "fields": {
-    "name": "POS 5",
-    "adress": "Address 5"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 6,
-  "fields": {
-    "name": "POS 6",
-    "adress": "Address 6"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 7,
-  "fields": {
-    "name": "POS 7",
-    "adress": "Address 7"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 8,
-  "fields": {
-    "name": "POS 8",
-    "adress": "Address 8"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 9,
-  "fields": {
-    "name": "POS 9",
-    "adress": "Address 9"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 10,
-  "fields": {
-    "name": "POS 10",
-    "adress": "Address 10"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 11,
-  "fields": {
-    "name": "POS 11",
-    "adress": "Address 11"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 12,
-  "fields": {
-    "name": "POS 12",
-    "adress": "Address 12"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 13,
-  "fields": {
-    "name": "POS 13",
-    "adress": "Address 13"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 14,
-  "fields": {
-    "name": "POS 14",
-    "adress": "Address 14"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 15,
-  "fields": {
-    "name": "POS 15",
-    "adress": "Address 15"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 16,
-  "fields": {
-    "name": "POS 16",
-    "adress": "Address 16"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 17,
-  "fields": {
-    "name": "POS 17",
-    "adress": "Address 17"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 18,
-  "fields": {
-    "name": "POS 18",
-    "adress": "Address 18"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 19,
-  "fields": {
-    "name": "POS 19",
-    "adress": "Address 19"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 20,
-  "fields": {
-    "name": "POS 20",
-    "adress": "Address 20"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 21,
-  "fields": {
-    "name": "POS 21",
-    "adress": "Address 21"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 22,
-  "fields": {
-    "name": "POS 22",
-    "adress": "Address 22"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 23,
-  "fields": {
-    "name": "POS 23",
-    "adress": "Address 23"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 24,
-  "fields": {
-    "name": "POS 24",
-    "adress": "Address 24"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 25,
-  "fields": {
-    "name": "POS 25",
-    "adress": "Address 25"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 26,
-  "fields": {
-    "name": "POS 26",
-    "adress": "Address 26"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 27,
-  "fields": {
-    "name": "POS 27",
-    "adress": "Address 27"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 28,
-  "fields": {
-    "name": "POS 28",
-    "adress": "Address 28"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 29,
-  "fields": {
-    "name": "POS 29",
-    "adress": "Address 29"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 30,
-  "fields": {
-    "name": "POS 30",
-    "adress": "Address 30"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 31,
-  "fields": {
-    "name": "POS 31",
-    "adress": "Address 31"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 32,
-  "fields": {
-    "name": "POS 32",
-    "adress": "Address 32"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 33,
-  "fields": {
-    "name": "POS 33",
-    "adress": "Address 33"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 34,
-  "fields": {
-    "name": "POS 34",
-    "adress": "Address 34"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 35,
-  "fields": {
-    "name": "POS 35",
-    "adress": "Address 35"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 36,
-  "fields": {
-    "name": "POS 36",
-    "adress": "Address 36"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 37,
-  "fields": {
-    "name": "POS 37",
-    "adress": "Address 37"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 38,
-  "fields": {
-    "name": "POS 38",
-    "adress": "Address 38"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 39,
-  "fields": {
-    "name": "POS 39",
-    "adress": "Address 39"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 40,
-  "fields": {
-    "name": "POS 40",
-    "adress": "Address 40"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 41,
-  "fields": {
-    "name": "POS 41",
-    "adress": "Address 41"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 42,
-  "fields": {
-    "name": "POS 42",
-    "adress": "Address 42"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 43,
-  "fields": {
-    "name": "POS 43",
-    "adress": "Address 43"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 44,
-  "fields": {
-    "name": "POS 44",
-    "adress": "Address 44"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 45,
-  "fields": {
-    "name": "POS 45",
-    "adress": "Address 45"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 46,
-  "fields": {
-    "name": "POS 46",
-    "adress": "Address 46"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 47,
-  "fields": {
-    "name": "POS 47",
-    "adress": "Address 47"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 48,
-  "fields": {
-    "name": "POS 48",
-    "adress": "Address 48"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 49,
-  "fields": {
-    "name": "POS 49",
-    "adress": "Address 49"
-  }
-},
-{
-  "model": "users.pointofsale",
-  "pk": 50,
-  "fields": {
-    "name": "POS 50",
-    "adress": "Address 50"
-  }
-}
 ]

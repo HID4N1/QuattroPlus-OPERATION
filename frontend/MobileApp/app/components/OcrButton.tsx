@@ -34,7 +34,12 @@ const OcrButton: React.FC<OcrButtonProps> = ({ onDataExtracted, style, title = '
         onDataExtracted(parsedData);
         Alert.alert('Success', 'Ticket data extracted successfully!');
       } catch (error) {
-        Alert.alert('Error', 'Failed to process the ticket image. Please try again.');
+        // Extract the detailed error message
+        let errorMessage = 'Failed to process the ticket image. Please try again.';
+        if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+        Alert.alert('Error', errorMessage);
         console.error(error);
       }
     }

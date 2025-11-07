@@ -40,36 +40,69 @@ const Dashboard = () => {
   }, []);
 
   if (loading) {
-    return <div className="p-6">Loading...</div>;
+    return (
+      <div className="dashboard-container">
+        <Header />
+        <div className="dashboard-content">
+          <div className="loading-state">
+            <div className="loading-spinner"></div>
+            <p>Loading dashboard data...</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="p-6">Error: {error}</div>;
+    return (
+      <div className="dashboard-container">
+        <Header />
+        <div className="dashboard-content">
+          <div className="error-state">
+            <p>Error: {error}</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="dashboard-container">
       <Header />
+      
       <div className="dashboard-content">
-        {/* <div className="dashboard-header">
+        {/* Dashboard Header */}
+        <div className="dashboard-header">
           <h1 className="dashboard-title">Supervisor Dashboard</h1>
-        </div> */}
+          <p className="dashboard-subtitle">Track performance metrics and monitor your point of sale operations</p>
+        </div>
 
         <div className="dashboard-main">
-          {/* Overview Section */}
-          <section className="dashboard-section">
-            <h2 className="section-title">Overview</h2>
+          {/* Key Metrics Section */}
+          <section className="stats-section">
             <div className="stats-cards-container">
-              <StatsCard title="Total Winners" value={data.winnersPerPOS.reduce((sum, item) => sum + item.winners_count, 0)} />
-              <StatsCard title="Total Plays" value={data.totalPlays.reduce((sum, item) => sum + item.total_plays, 0)} />
-              <StatsCard title="Active POS" value={data.posStatistics.length} />
-              <StatsCard title="Total Gift Stock" value={data.giftStockLevels.reduce((sum, item) => sum + item.stock_quantity, 0)} />
+              <StatsCard 
+                title="Total Winners" 
+                value={data.winnersPerPOS.reduce((sum, item) => sum + item.winners_count, 0)} 
+              />
+              <StatsCard 
+                title="Total Plays" 
+                value={data.totalPlays.reduce((sum, item) => sum + item.total_plays, 0)} 
+              />
+              <StatsCard 
+                title="Active POS" 
+                value={data.posStatistics.length} 
+              />
+              <StatsCard 
+                title="Total Gift Stock" 
+                value={data.giftStockLevels.reduce((sum, item) => sum + item.stock_quantity, 0)} 
+              />
             </div>
           </section>
 
-          {/* Analytics Section */}
+          {/* Performance Analytics Section */}
           <section className="dashboard-section">
-            <h2 className="section-title">Analytics</h2>
+            <h2 className="section-title">Performance Analytics</h2>
             <div className="charts-container">
               <div className="chart-card">
                 <BarGraphWinnersperPOS data={data.winnersPerPOS} />
@@ -86,13 +119,19 @@ const Dashboard = () => {
             </div>
           </section>
 
-          {/* Gift Stats Section */}
+          {/* Gift Inventory Section */}
           <section className="dashboard-section">
-            <h2 className="section-title">Gift Statistics</h2>
+            <h2 className="section-title">Gift Inventory Status</h2>
             <div className="gift-stats-list-container">
-              {data.giftStatistics && data.giftStatistics.map((gift, index) => (
-                <GiftStatsCard key={index} gift={gift} />
-              ))}
+              {data.giftStatistics && data.giftStatistics.length > 0 ? (
+                data.giftStatistics.map((gift, index) => (
+                  <GiftStatsCard key={index} gift={gift} />
+                ))
+              ) : (
+                <div className="empty-state">
+                  <p>No gift statistics available</p>
+                </div>
+              )}
             </div>
           </section>
         </div>

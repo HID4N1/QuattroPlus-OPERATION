@@ -34,24 +34,32 @@ const BarGraphWinnersRanges = () => {
                 label: 'Winners Count',
                 data: data.map(item => item.winners_count),
                 backgroundColor: [
-                    'rgba(59, 130, 246, 0.8)', // Blue
-                    'rgba(16, 185, 129, 0.8)', // Green
-                    'rgba(245, 158, 11, 0.8)', // Amber
-                    'rgba(239, 68, 68, 0.8)',  // Red
-                    'rgba(139, 92, 246, 0.8)', // Purple
-                    'rgba(236, 72, 153, 0.8)', // Pink
+                    '#2563eb',
+                    '#3b82f6',
+                    '#60a5fa',
+                    '#93c5fd',
+                    '#bfdbfe',
+                    '#dbeafe',
                 ],
                 borderColor: [
-                    'rgba(59, 130, 246, 1)',
-                    'rgba(16, 185, 129, 1)',
-                    'rgba(245, 158, 11, 1)',
-                    'rgba(239, 68, 68, 1)',
-                    'rgba(139, 92, 246, 1)',
-                    'rgba(236, 72, 153, 1)',
+                    '#2563eb',
+                    '#3b82f6',
+                    '#60a5fa',
+                    '#93c5fd',
+                    '#bfdbfe',
+                    '#dbeafe',
                 ],
-                borderWidth: 1,
-                borderRadius: 4,
+                borderWidth: 0,
+                borderRadius: 6,
                 borderSkipped: false,
+                hoverBackgroundColor: [
+                    '#1d4ed8',
+                    '#2563eb',
+                    '#3b82f6',
+                    '#60a5fa',
+                    '#93c5fd',
+                    '#bfdbfe',
+                ],
             },
         ],
     };
@@ -61,28 +69,44 @@ const BarGraphWinnersRanges = () => {
         maintainAspectRatio: false,
         plugins: {
             legend: {
-                display: false, // Hide legend for cleaner look
+                display: false,
             },
             title: {
                 display: true,
                 text: 'Winners per Range',
                 font: {
-                    size: 18,
-                    weight: 'bold',
                     family: 'Inter, sans-serif',
+                    size: 16,
+                    weight: '600',
                 },
+                color: '#0f172a',
                 padding: {
-                    top: 10,
+                    top: 8,
                     bottom: 20,
                 },
+                align: 'start',
             },
             tooltip: {
-                backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                titleColor: '#fff',
-                bodyColor: '#fff',
+                backgroundColor: '#1e293b',
+                titleColor: '#ffffff',
+                bodyColor: '#ffffff',
+                borderColor: '#2563eb',
+                borderWidth: 1,
+                cornerRadius: 6,
+                padding: 12,
+                displayColors: false,
+                titleFont: {
+                    family: 'Inter, sans-serif',
+                    size: 13,
+                    weight: '600',
+                },
+                bodyFont: {
+                    family: 'Inter, sans-serif',
+                    size: 13,
+                },
                 callbacks: {
                     label: function(context) {
-                        return `${context.label}: ${context.parsed.y} winners`;
+                        return `Winners: ${context.parsed.y}`;
                     }
                 }
             },
@@ -92,28 +116,40 @@ const BarGraphWinnersRanges = () => {
                 grid: {
                     display: false,
                 },
+                border: {
+                    display: false,
+                },
                 ticks: {
                     font: {
-                        size: 12,
                         family: 'Inter, sans-serif',
+                        size: 11,
                     },
+                    color: '#64748b',
                 },
             },
             y: {
                 beginAtZero: true,
                 grid: {
-                    color: 'rgba(0, 0, 0, 0.1)',
+                    display: true,
+                    color: '#f1f5f9',
+                    drawBorder: false,
+                },
+                border: {
+                    display: false,
                 },
                 ticks: {
                     font: {
-                        size: 12,
                         family: 'Inter, sans-serif',
+                        size: 11,
                     },
+                    color: '#64748b',
+                    stepSize: 1,
+                    padding: 8,
                 },
             },
         },
         animation: {
-            duration: 1000,
+            duration: 800,
             easing: 'easeInOutQuart',
         },
     };
