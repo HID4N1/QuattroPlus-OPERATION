@@ -127,6 +127,39 @@ class UserServices {
       throw error;
     }
   }
+
+  // Create a new point of sale
+  async createPointOfSale(posData) {
+    try {
+      const response = await this.api.post('/points-of-sale/', posData);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating point of sale:', error);
+      throw error;
+    }
+  }
+
+  // Update a point of sale
+  async updatePointOfSale(posId, posData) {
+    try {
+      const response = await this.api.put(`/points-of-sale/${posId}/`, posData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating point of sale:', error);
+      throw error;
+    }
+  }
+
+  // Delete a point of sale
+  async deletePointOfSale(posId) {
+    try {
+      const response = await this.api.delete(`/points-of-sale/${posId}/`);
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting point of sale:', error);
+      throw error;
+    }
+  }
 }
 
 const userServices = new UserServices();

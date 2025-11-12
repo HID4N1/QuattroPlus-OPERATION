@@ -34,27 +34,31 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         """
         Set permissions for create/update/delete actions based on user role.
+        Only admins can create/update/delete users.
         """
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
-            if self.request.user.role == 'ADMIN':
-                self.permission_classes = [IsAuthenticated, IsAdmin]
-            elif self.request.user.role == 'SUPERVISOR':
-                self.permission_classes = [IsAuthenticated, IsSupervisor]
-            else:
-                # Deny for agents by using a permission they don't have
-                self.permission_classes = [IsAuthenticated, IsAdmin]  # Agents are not admin, so denied
+            self.permission_classes = [IsAuthenticated, IsAdmin]
         return super().get_permissions()
 
     def perform_create(self, serializer):
         """
         Automatically set role and supervisor when creating users.
-        Supervisors create agents under themselves.
+        Only admins can create users now.
         """
         user = self.request.user
         if user.role == 'SUPERVISOR':
-            serializer.save(role='AGENT', supervisor=user)
+            # Supervisors no longer create agents; admin handles all assignments
+            from rest_framework import serializers
+            raise serializers.ValidationError("Supervisors cannot create users. Only admins can assign agents to supervisors and POS to agents.")
         else:
             serializer.save()
+
+    def perform_destroy(self, instance):
+        """
+        Handle POS deactivation when deleting an agent.
+        """
+        serializer = self.get_serializer(instance)
+        serializer.delete(instance)
 
     @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated, IsAdmin])
     def supervisors(self, request):
@@ -100,8 +104,8 @@ class PointOfSaleViewSet(viewsets.ModelViewSet):
         if user.role == 'ADMIN':
             return PointOfSale.objects.all()
         elif user.role == 'SUPERVISOR':
-            # Supervisors see POS assigned to them by admin
-            return user.supervised_pos.all()
+            # Supervisors see POS assigned to their agents
+            return PointOfSale.objects.filter(agents__supervisor=user).distinct()
         elif user.role == 'AGENT':
             # Agents see their own POS
             return PointOfSale.objects.filter(agents=user).distinct()

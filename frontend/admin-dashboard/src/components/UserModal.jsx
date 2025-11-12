@@ -87,24 +87,48 @@ const UserModal = ({ isOpen, onClose, user, onSave, isEdit, defaultRole = 'AGENT
 
     try {
       const submitData = { ...formData };
+      
       // Remove password if empty (for edit mode)
-      if (!submitData.password) {
+      if (!submitData.password || submitData.password === '') {
         delete submitData.password;
       }
-      // Normalize empty strings to null
-      if (submitData.supervisor === '') submitData.supervisor = null;
-      if (submitData.point_of_sale === '') submitData.point_of_sale = null;
+      
+      // Normalize empty strings to null for all nullable fields
+      if (submitData.supervisor === '' || submitData.supervisor === 'null') {
+        submitData.supervisor = null;
+      }
+      if (submitData.point_of_sale === '' || submitData.point_of_sale === 'null') {
+        submitData.point_of_sale = null;
+      }
+      if (submitData.phone_number === '' || submitData.phone_number === 'null') {
+        submitData.phone_number = null;
+      }
+      if (submitData.email === '' || submitData.email === 'null') {
+        submitData.email = null;
+      }
+      
       // Convert point_of_sale to pk if it's an object
       if (submitData.point_of_sale && typeof submitData.point_of_sale === 'object') {
         submitData.point_of_sale = submitData.point_of_sale.id;
       }
+      
       // Ensure SUPERVISOR and ADMIN roles cannot have a supervisor
       if (submitData.role === 'SUPERVISOR' || submitData.role === 'ADMIN') {
         submitData.supervisor = null;
       }
+      
       // Ensure only SUPERVISOR roles can have supervised_pos
       if (submitData.role !== 'SUPERVISOR') {
         submitData.supervised_pos = [];
+      } else {
+        // Ensure supervised_pos is an array of integers
+        if (Array.isArray(submitData.supervised_pos)) {
+          submitData.supervised_pos = submitData.supervised_pos.map(pos => 
+            typeof pos === 'object' ? pos.id : parseInt(pos)
+          ).filter(id => !isNaN(id));
+        } else {
+          submitData.supervised_pos = [];
+        }
       }
 
       if (isEdit && user) {
@@ -115,7 +139,26 @@ const UserModal = ({ isOpen, onClose, user, onSave, isEdit, defaultRole = 'AGENT
       onSave(); // Refresh the list
       onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || 'An error occurred');
+      console.error('Error saving user:', err);
+      // Extract error message from response
+      let errorMessage = 'An error occurred';
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          errorMessage = err.response.data;
+        } else if (err.response.data.detail) {
+          errorMessage = err.response.data.detail;
+        } else {
+          // Handle field-specific errors
+          const errors = Object.entries(err.response.data)
+            .map(([field, messages]) => {
+              const msg = Array.isArray(messages) ? messages.join(', ') : messages;
+              return `${field}: ${msg}`;
+            })
+            .join('; ');
+          errorMessage = errors || 'An error occurred';
+        }
+      }
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

@@ -60,6 +60,9 @@ class WinnersPerDayView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        from cores.constants import CAMPAIGN_DAYS
+        from datetime import timedelta
+        
         user = request.user
         queryset = Winner.objects.select_related('ticket__game')
 
@@ -73,11 +76,36 @@ class WinnersPerDayView(APIView):
             .annotate(winners_count=Count('id'))
             .order_by('ticket__game__game_date')
         )
-        # Format the response to use 'day' key
-        formatted_data = [
-            {'day': item['ticket__game__game_date'], 'winners_count': item['winners_count']}
+        
+        # Get the first game date to calculate campaign days
+        first_game = Game.objects.order_by('game_date').first()
+        campaign_start_date = first_game.game_date if first_game else None
+        
+        # Create a dictionary to map dates to winners
+        winners_by_date = {
+            item['ticket__game__game_date']: item['winners_count']
             for item in winners_per_day
-        ]
+        }
+        
+        # Format the response with campaign days (1-12)
+        formatted_data = []
+        if campaign_start_date:
+            for day_num in range(1, CAMPAIGN_DAYS + 1):
+                current_date = campaign_start_date + timedelta(days=day_num - 1)
+                formatted_data.append({
+                    'campaign_day': day_num,
+                    'day': current_date,
+                    'winners_count': winners_by_date.get(current_date, 0)
+                })
+        else:
+            # Fallback if no games exist yet
+            for day_num in range(1, CAMPAIGN_DAYS + 1):
+                formatted_data.append({
+                    'campaign_day': day_num,
+                    'day': None,
+                    'winners_count': 0
+                })
+        
         return Response(formatted_data)
 
 class POSStatisticsView(APIView):

@@ -6,7 +6,7 @@ GIFT_RANGES = {
 
 
 
-CAMPAIGN_DAYS = 12
+CAMPAIGN_DAYS = 14
 
 # Total campaign winners
 TOTAL_CAMPAIGN_WINNERS = 5000
@@ -37,6 +37,8 @@ INITIAL_QUOTA_TARGETS = {
     10: 335,
     11: 300,
     12: 265,
+    13: 230,
+    14: 195,
 }
 
 

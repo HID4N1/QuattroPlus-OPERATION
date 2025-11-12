@@ -407,9 +407,7 @@ export default function InfoScreen() {
 
           {/* gifts section */}
           <View style={{ flexDirection:'row', flex: 1 }}>
-            {/* <View style={styles.verticalTextContainer}>
-              <Text style={styles.verticalText}>Photo non contracter</Text>
-            </View> */}
+
             <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
               {groupedGifts.map((group, index) => {
               const isLeft = index % 2 === 0;
@@ -461,6 +459,11 @@ export default function InfoScreen() {
               );
             })}
             </View>
+
+            { <View style={styles.verticalTextContainer}>
+              <Text style={styles.verticalText}>Photo non contractuelle</Text>
+            </View> }
+
           </View>
 
 

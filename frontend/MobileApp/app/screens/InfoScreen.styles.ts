@@ -300,4 +300,23 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 14,
   },
+  verticalTextContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ translateY: '-50%' }, { rotate: '-90deg' }],
+    left: -110,
+    top: '50%',
+    position: 'absolute',
+    zIndex: 10,
+    backgroundColor: colors.primaryBlue,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+
+  },
+  verticalText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.white,
+  },
 });

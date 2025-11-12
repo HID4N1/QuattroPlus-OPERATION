@@ -28,7 +28,7 @@ const CourbeGraphWinnersByDate = () => {
     if (error) return <div>{error}</div>;
 
     const chartData = {
-        labels: data.map(item => new Date(item.day).toLocaleDateString()),
+        labels: data.map(item => `Day ${item.campaign_day}`),
         datasets: [
             {
                 label: 'Winners Count',
@@ -92,7 +92,11 @@ const CourbeGraphWinnersByDate = () => {
                 },
                 callbacks: {
                     title: function(context) {
-                        return context[0].label;
+                        const index = context[0].dataIndex;
+                        const item = data[index];
+                        const campaignDay = `Day ${item.campaign_day}`;
+                        const date = item.day ? new Date(item.day).toLocaleDateString() : 'N/A';
+                        return `${campaignDay} (${date})`;
                     },
                     label: function(context) {
                         return `Winners: ${context.parsed.y}`;

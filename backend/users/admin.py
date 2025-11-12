@@ -1,15 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import CustomUser, PointOfSale
-from .permessions import IsAdmin, IsSupervisor
+
 
 @admin.register(PointOfSale)
 class PointOfSaleAdmin(admin.ModelAdmin):
     """
     Admin interface for PointOfSale model.
     """
-    list_display = ('name', 'address', 'city')
-    list_filter = ('city',)
+    list_display = ('name', 'address', 'city', 'active')
+    list_filter = ('city', 'active')
 
 class CustomUserAdmin(UserAdmin):
     """
@@ -22,7 +22,7 @@ class CustomUserAdmin(UserAdmin):
     ordering = ('username',)
 
     fieldsets = UserAdmin.fieldsets + (
-        ('Additional Info', {'fields': ('role', 'phone_number', 'point_of_sale', 'supervisor', 'supervised_pos')}),
+        ('Additional Info', {'fields': ('role', 'phone_number', 'point_of_sale', 'supervisor')}),
     )
 
     def get_queryset(self, request):
@@ -40,44 +40,38 @@ class CustomUserAdmin(UserAdmin):
     def has_add_permission(self, request):
         """
         Allow adding users based on role.
-        Admins can add anyone, supervisors can add agents.
+        Only admins can add users.
         """
         if request.user.role == 'ADMIN':
-            return True
-        elif request.user.role == 'SUPERVISOR':
             return True
         return False
 
     def has_change_permission(self, request, obj=None):
         """
-        Allow changing users based on role and ownership.
+        Allow changing users based on role.
+        Only admins can change users.
         """
         if request.user.role == 'ADMIN':
-            return True
-        elif request.user.role == 'SUPERVISOR' and obj and obj.role == 'AGENT' and obj.supervisor == request.user:
             return True
         return False
 
     def has_delete_permission(self, request, obj=None):
         """
-        Allow deleting users based on role and ownership.
+        Allow deleting users based on role.
+        Only admins can delete users.
         """
         if request.user.role == 'ADMIN':
-            return True
-        elif request.user.role == 'SUPERVISOR' and obj and obj.role == 'AGENT' and obj.supervisor == request.user:
             return True
         return False
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         """
         Limit supervisor choices in forms.
-        Admins can choose any supervisor, supervisors can only choose themselves.
+        Admins can choose any supervisor.
         """
         if db_field.name == 'supervisor':
             if request.user.role == 'ADMIN':
                 kwargs['queryset'] = CustomUser.objects.filter(role='SUPERVISOR')
-            elif request.user.role == 'SUPERVISOR':
-                kwargs['queryset'] = CustomUser.objects.filter(id=request.user.id)
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 admin.site.register(CustomUser, CustomUserAdmin)

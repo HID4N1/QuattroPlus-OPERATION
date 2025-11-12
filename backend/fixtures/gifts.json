@@ -8,7 +8,7 @@
     "is_deleted": false,
     "range": "A",
     "name": "Montre connecter",
-    "stock_quantity": 1000,
+    "stock_quantity": 500,
     "image": "/static/images/montre-image.jpg"
   }
 },
@@ -21,7 +21,7 @@
     "is_deleted": false,
     "range": "B",
     "name": "Echarpe",
-    "stock_quantity": 1000,
+    "stock_quantity": 750,
     "image": "/static/images/maillot-image.jpeg"
   }
 },
@@ -34,7 +34,7 @@
     "is_deleted": false,
     "range": "B",
     "name": "Casquette",
-    "stock_quantity": 1000,
+    "stock_quantity": 750,
     "image": "/static/images/casquette-image.jpg"
   }
 },
@@ -47,7 +47,7 @@
     "is_deleted": false,
     "range": "C",
     "name": "Stylo",
-    "stock_quantity": 1000,
+    "stock_quantity": 1500,
     "image": "/static/images/pencil-image.png"
   }
 },
@@ -60,7 +60,7 @@
     "is_deleted": false,
     "range": "C",
     "name": "Porte Cle",
-    "stock_quantity": 1000,
+    "stock_quantity": 1500,
     "image": "/static/images/portecle-image.png"
   }
 }

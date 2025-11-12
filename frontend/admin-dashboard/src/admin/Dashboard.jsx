@@ -8,6 +8,7 @@ import StatsCard from '../components/StatsCard';
 import GiftStatsCard from '../components/GiftStatsCard';
 import AgentList from '../components/AgentList';
 import SupervisorList from '../components/SupervisorList';
+import POSList from '../components/POSList';
 import Header from '../components/Header';
 import '../styles/Dashboard.css';
 
@@ -138,6 +139,7 @@ const Dashboard = () => {
             <section className="lists-section">
               <SupervisorList />
               <AgentList />
+              <POSList />
             </section>
           </div>
         </div>

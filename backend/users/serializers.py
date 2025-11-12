@@ -20,7 +20,7 @@ class CustomUserSerializer(serializers.ModelSerializer):
     point_of_sale_name = serializers.CharField(source='point_of_sale.name', read_only=True)
     supervisor = serializers.PrimaryKeyRelatedField(queryset=CustomUser.objects.filter(role='SUPERVISOR'), required=False, allow_null=True)
     supervisor_name = serializers.CharField(source='supervisor.username', read_only=True)
-    supervised_pos = serializers.PrimaryKeyRelatedField(queryset=PointOfSale.objects.all(), many=True, required=False)
+    supervised_pos = serializers.SerializerMethodField(read_only=True)  # Now computed from agents' POS
     supervised_pos_names = serializers.SerializerMethodField(read_only=True)
     agents = serializers.PrimaryKeyRelatedField(queryset=CustomUser.objects.filter(role='AGENT'), many=True, required=False)
     agents_list = serializers.SerializerMethodField(read_only=True)
@@ -30,51 +30,99 @@ class CustomUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
         fields = ('id', 'username', 'email', 'first_name', 'last_name', 'role', 'phone_number', 'point_of_sale', 'point_of_sale_name', 'supervisor', 'supervisor_name', 'supervised_pos', 'supervised_pos_names', 'agents', 'agents_list', 'agents_count', 'is_active', 'password', 'plain_password')
-
-    def get_agents_list(self, obj):
-        return [{'id': a.id, 'username': a.username} for a in obj.agents.all()]
-
-    def get_supervised_pos_names(self, obj):
-        return [pos.name for pos in obj.supervised_pos.all()]
         extra_kwargs = {
             'password': {'write_only': True, 'required': False, 'allow_blank': True},
             'email': {'required': False}
         }
 
+    def get_agents_list(self, obj):
+        return [{'id': a.id, 'username': a.username} for a in obj.agents.all()]
+
+    def get_supervised_pos_names(self, obj):
+        if obj.role == 'SUPERVISOR':
+            # Get unique POS from agents under this supervisor
+            pos_ids = obj.agents.values_list('point_of_sale', flat=True).distinct()
+            return [PointOfSale.objects.get(id=pos_id).name for pos_id in pos_ids if pos_id]
+        return []
+
+    def get_supervised_pos(self, obj):
+        if obj.role == 'SUPERVISOR':
+            # Get unique POS from agents under this supervisor
+            pos_ids = obj.agents.values_list('point_of_sale', flat=True).distinct()
+            return [pos_id for pos_id in pos_ids if pos_id]
+        return []
+
     def create(self, validated_data):
         """
         Create a new user with hashed password and store plain password.
+        Set POS to active if assigning to an AGENT.
         """
         agents = validated_data.pop('agents', [])
-        supervised_pos = validated_data.pop('supervised_pos', [])
         plain_password = validated_data.get('password')
+        point_of_sale = validated_data.get('point_of_sale')
         user = CustomUser.objects.create_user(**validated_data)
         if plain_password:
             user.plain_password = plain_password
             user.save()
         if agents:
             user.agents.set(agents)
-        if supervised_pos:
-            user.supervised_pos.set(supervised_pos)
+        # Set POS to active if assigning to an AGENT
+        if point_of_sale and user.role == 'AGENT':
+            point_of_sale.active = True
+            point_of_sale.save()
+        # If no point_of_sale assigned and role is AGENT, ensure no activation
+        elif not point_of_sale and user.role == 'AGENT':
+            pass  # No action needed
         return user
+
+    def delete(self, instance):
+        """
+        Handle POS deactivation when deleting an agent.
+        """
+        old_point_of_sale = instance.point_of_sale
+        instance.delete()
+        # If old POS exists and no agents left, deactivate
+        if old_point_of_sale and not old_point_of_sale.agents.exists():
+            old_point_of_sale.active = False
+            old_point_of_sale.save()
 
     def update(self, instance, validated_data):
         """
         Update user instance, handling password securely and storing plain password.
+        Set POS to active if assigning to an AGENT, inactive if no agents left.
         """
         agents = validated_data.pop('agents', None)
-        supervised_pos = validated_data.pop('supervised_pos', None)
         password = validated_data.pop('password', None)
+        point_of_sale = validated_data.get('point_of_sale')
+        old_point_of_sale = instance.point_of_sale
+
+        # Normalize phone_number: convert empty string to None
+        if 'phone_number' in validated_data and validated_data['phone_number'] == '':
+            validated_data['phone_number'] = None
+
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        if password is not None:
+
+        if password is not None and password != '':
             instance.set_password(password)
             instance.plain_password = password  # Store plain password for display
+
         if agents is not None:
             instance.agents.set(agents)
-        if supervised_pos is not None:
-            instance.supervised_pos.set(supervised_pos)
+
         instance.save()
+
+        # Handle POS activation/deactivation
+        if instance.role == 'AGENT':
+            # If assigning new POS, activate it
+            if point_of_sale:
+                point_of_sale.active = True
+                point_of_sale.save()
+            # If old POS exists and no agents left, deactivate
+            if old_point_of_sale and not old_point_of_sale.agents.exists():
+                old_point_of_sale.active = False
+                old_point_of_sale.save()
+
         return instance
 
     def validate_supervisor(self, value):
@@ -89,21 +137,37 @@ class CustomUserSerializer(serializers.ModelSerializer):
     def validate(self, data):
         """
         Validate that SUPERVISOR and ADMIN roles cannot have a supervisor.
+        Normalize phone_number and validate email uniqueness.
         """
-        role = data.get('role')
+        # Normalize phone_number: convert empty string to None
+        if 'phone_number' in data and data['phone_number'] == '':
+            data['phone_number'] = None
+        
+        # Validate phone_number uniqueness
+        phone_number = data.get('phone_number')
+        if phone_number:
+            phone_query = CustomUser.objects.filter(phone_number=phone_number)
+            if self.instance:
+                phone_query = phone_query.exclude(id=self.instance.id)
+            if phone_query.exists():
+                raise serializers.ValidationError({"phone_number": "A user with this phone number already exists."})
+        
+        role = data.get('role', self.instance.role if self.instance else None)
         supervisor = data.get('supervisor')
+        
         if role in ['SUPERVISOR', 'ADMIN'] and supervisor is not None:
-            raise serializers.ValidationError("Supervisors and Admins cannot have a supervisor.")
+            raise serializers.ValidationError({"supervisor": "Supervisors and Admins cannot have a supervisor."})
+        
         # Validate email uniqueness
         email = data.get('email')
         if email:
-            if self.instance and self.instance.email == email:
-                pass  # Email unchanged, allow
-            elif CustomUser.objects.filter(email=email).exists():
-                raise serializers.ValidationError("A user with this email already exists.")
+            email_query = CustomUser.objects.filter(email=email)
+            if self.instance:
+                email_query = email_query.exclude(id=self.instance.id)
+            if email_query.exists():
+                raise serializers.ValidationError({"email": "A user with this email already exists."})
+        
         return data
-
-
 
     def validate_role(self, value):
         """

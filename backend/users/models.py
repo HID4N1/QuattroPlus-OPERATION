@@ -11,6 +11,7 @@ class PointOfSale(models.Model):
     name = models.CharField(max_length=100)
     address = models.CharField(max_length=255)
     city = models.CharField(max_length=100, null=True, blank=True)
+    active = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -31,7 +32,6 @@ class CustomUser(AbstractUser):
     plain_password = models.CharField(max_length=128, null=True, blank=True)  # Store plain text password for display
     point_of_sale = models.ForeignKey(PointOfSale, on_delete=models.CASCADE, null=True, blank=True, related_name='agents')
     supervisor = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='agents')  # For agents, links to their supervisor
-    supervised_pos = models.ManyToManyField(PointOfSale, blank=True, related_name='supervisors')  # Supervisors can be in charge of multiple POS
 
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"

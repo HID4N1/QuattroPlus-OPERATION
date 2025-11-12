@@ -7,9 +7,9 @@
     "last_login": null,
     "is_superuser": true,
     "username": "admin",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "admin",
+    "last_name": "admin",
+    "email": "admin@gmail.com",
     "is_staff": true,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -19,8 +19,7 @@
     "point_of_sale": null,
     "supervisor": null,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -31,9 +30,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "supervisor1",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Marie",
+    "last_name": "Martin",
+    "email": "supervisor1@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -43,13 +42,7 @@
     "point_of_sale": null,
     "supervisor": null,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": [
-      1,
-      2,
-      3,
-      4
-    ]
+    "user_permissions": []
   }
 },
 {
@@ -60,9 +53,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "supervisor2",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Pierre",
+    "last_name": "Bernard",
+    "email": "supervisor2@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -72,13 +65,7 @@
     "point_of_sale": null,
     "supervisor": null,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": [
-      5,
-      6,
-      7,
-      8
-    ]
+    "user_permissions": []
   }
 },
 {
@@ -89,9 +76,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "supervisor3",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Sophie",
+    "last_name": "Dubois",
+    "email": "supervisor3@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -101,13 +88,7 @@
     "point_of_sale": null,
     "supervisor": null,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": [
-      9,
-      10,
-      11,
-      12
-    ]
+    "user_permissions": []
   }
 },
 {
@@ -118,9 +99,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent1_sup1",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Lucas",
+    "last_name": "Moreau",
+    "email": "agent1_sup1@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -130,8 +111,7 @@
     "point_of_sale": 1,
     "supervisor": 2,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -142,9 +122,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent2_sup1",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Emma",
+    "last_name": "Laurent",
+    "email": "agent2_sup1@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -154,8 +134,7 @@
     "point_of_sale": 2,
     "supervisor": 2,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -166,9 +145,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent3_sup1",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Thomas",
+    "last_name": "Simon",
+    "email": "agent3_sup1@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -178,8 +157,7 @@
     "point_of_sale": 3,
     "supervisor": 2,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -190,9 +168,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent4_sup1",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Léa",
+    "last_name": "Michel",
+    "email": "agent4_sup1@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -202,8 +180,7 @@
     "point_of_sale": 4,
     "supervisor": 2,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -214,9 +191,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent1_sup2",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Hugo",
+    "last_name": "Lefebvre",
+    "email": "agent1_sup2@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -226,8 +203,7 @@
     "point_of_sale": 5,
     "supervisor": 3,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -238,9 +214,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent2_sup2",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Chloé",
+    "last_name": "Roux",
+    "email": "agent2_sup2@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -250,8 +226,7 @@
     "point_of_sale": 6,
     "supervisor": 3,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -262,9 +237,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent3_sup2",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Nathan",
+    "last_name": "David",
+    "email": "agent3_sup2@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -274,8 +249,7 @@
     "point_of_sale": 7,
     "supervisor": 3,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -286,9 +260,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent4_sup2",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Camille",
+    "last_name": "Bertrand",
+    "email": "agent4_sup2@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -298,8 +272,7 @@
     "point_of_sale": 8,
     "supervisor": 3,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -310,9 +283,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent1_sup3",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Antoine",
+    "last_name": "Robert",
+    "email": "agent1_sup3@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -322,8 +295,7 @@
     "point_of_sale": 9,
     "supervisor": 4,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -334,9 +306,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent2_sup3",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Manon",
+    "last_name": "Richard",
+    "email": "agent2_sup3@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -346,8 +318,7 @@
     "point_of_sale": 10,
     "supervisor": 4,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -358,9 +329,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent3_sup3",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Maxime",
+    "last_name": "Petit",
+    "email": "agent3_sup3@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -370,8 +341,7 @@
     "point_of_sale": 11,
     "supervisor": 4,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 },
 {
@@ -382,9 +352,9 @@
     "last_login": null,
     "is_superuser": false,
     "username": "agent4_sup3",
-    "first_name": "",
-    "last_name": "",
-    "email": "",
+    "first_name": "Sarah",
+    "last_name": "Durand",
+    "email": "agent4_sup3@gmail.com",
     "is_staff": false,
     "is_active": true,
     "date_joined": "2025-10-16T00:00:00Z",
@@ -394,8 +364,7 @@
     "point_of_sale": 12,
     "supervisor": 4,
     "groups": [],
-    "user_permissions": [],
-    "supervised_pos": []
+    "user_permissions": []
   }
 }
 ]

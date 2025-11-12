@@ -169,7 +169,6 @@ class Gift(BaseModel):
     def __str__(self):
         return f"Gift: {self.name} ({self.range}) - Stock: {self.stock_quantity}"
 
-
 class Winner(BaseModel):
     """
     Model representing a winner.

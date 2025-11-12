@@ -3,6 +3,7 @@ import UserServices from '../services/UserServices';
 import { useAuth } from '../contexts/auth-context';
 import UserModal from './UserModal';
 import UserCard from './UserCard';
+import { Pencil, Trash2 } from 'lucide-react';
 import './styles/List.css';
 
 const AgentList = () => {
@@ -117,18 +118,20 @@ const AgentList = () => {
                 <td>
                   <div className="list-actions">
                     <button
-                      className="btn-edit"
+                      className="icon-btn icon-btn-edit"
                       onClick={() => handleEdit(agent)}
                       disabled={!canEditAgent(agent)}
+                      title="Edit"
                     >
-                      Edit
+                      <Pencil size={16} />
                     </button>
                     <button
-                      className="btn-delete"
+                      className="icon-btn icon-btn-delete"
                       onClick={() => handleDelete(agent.id)}
                       disabled={!canEditAgent(agent)}
+                      title="Delete"
                     >
-                      Delete
+                      <Trash2 size={16} />
                     </button>
                   </div>
                   <UserCard user={agent} />
