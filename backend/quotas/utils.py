@@ -1,8 +1,8 @@
-from .models import Quota
-from cores.constants import TOTAL_CAMPAIGN_WINNERS, GIFT_RANGES, INITIAL_QUOTA_TARGETS
+from .models import Quota, DailyActivePOS
+from cores.constants import TOTAL_CAMPAIGN_WINNERS, GIFT_RANGES, INITIAL_QUOTA_TARGETS, POS_TRAFFIC_MULTIPLIERS, RANGE_PERCENTAGES
 from games.models import Winner, Ticket
+from users.models import PointOfSale
 import math
-
 def calculate_gift_ratios():
     """
     Calculate current gift range ratios from winners.
@@ -27,17 +27,36 @@ def redistribute_quotas():
     """
     Quota.redistribute_unused_quotas()
 
-def get_campaign_projection():
+def get_active_pos_for_day(day):
     """
-    Get projected quotas for the entire campaign.
+    Get list of active POS for a given day.
     """
-    quotas = Quota.objects.all().order_by('day')
+    return list(DailyActivePOS.objects.filter(day=day).select_related('pos'))
+
+def get_campaign_projection(pos_id=None):
+    """
+    Get projected quotas for the entire campaign, optionally per POS.
+    """
+    queryset = Quota.objects.all()
+    if pos_id:
+        if pos_id == 'global':
+            queryset = queryset.filter(pos__isnull=True)
+        else:
+            queryset = queryset.filter(pos_id=pos_id)
+    quotas = queryset.order_by('day')
     projection = []
     for q in quotas:
         projection.append({
             'day': q.day,
+            'pos': q.pos.name if q.pos else 'Global',
             'target': q.target_winners,
+            'target_a': q.target_a,
+            'target_b': q.target_b,
+            'target_c': q.target_c,
             'actual': q.actual_winners,
+            'actual_a': q.actual_a,
+            'actual_b': q.actual_b,
+            'actual_c': q.actual_c,
             'status': q.status,
             'unused': q.unused_quotas,
             'carry_forward': q.carry_forward,
@@ -67,27 +86,50 @@ def manual_redistribute(unused_day, target_days, amounts):
     except Quota.DoesNotExist:
         raise ValueError("Invalid day specified.")
 
-def adjust_day_quota(day, new_target):
+def adjust_day_quota(day, new_target, pos_id=None):
     """
-    Manually adjust a day's quota target.
+    Manually adjust a day's quota target, optionally per POS, and recalculate ranges.
     """
-    quota = Quota.objects.get(day=day)
+    new_target = int(new_target)
+    filters = {'day': day}
+    if pos_id:
+        if pos_id == 'global':
+            filters['pos__isnull'] = True
+        else:
+            filters['pos_id'] = pos_id
+    quota = Quota.objects.get(**filters)
     quota.target_winners = new_target
+    quota.target_a = int(new_target * RANGE_PERCENTAGES['A'])
+    quota.target_b = int(new_target * RANGE_PERCENTAGES['B'])
+    quota.target_c = new_target - quota.target_a - quota.target_b
     quota.is_adjusted = True
     quota.save()
 
-def get_current_status():
+def get_current_status(pos_id=None):
     """
-    Get real-time quota states.
+    Get real-time quota states, optionally filtered by POS.
     """
-    quotas = Quota.objects.all().order_by('day')
+    queryset = Quota.objects.all()
+    if pos_id:
+        if pos_id == 'global':
+            queryset = queryset.filter(pos__isnull=True)
+        else:
+            queryset = queryset.filter(pos_id=pos_id)
+    quotas = queryset.order_by('day')
     status = []
     for q in quotas:
         q.update_actual_winners()  # Update actuals
         status.append({
             'day': q.day,
+            'pos': q.pos.name if q.pos else 'Global',
             'target': q.target_winners,
+            'target_a': q.target_a,
+            'target_b': q.target_b,
+            'target_c': q.target_c,
             'actual': q.actual_winners,
+            'actual_a': q.actual_a,
+            'actual_b': q.actual_b,
+            'actual_c': q.actual_c,
             'status': q.status,
             'is_active': q.is_active,
             'is_completed': q.is_completed,
@@ -98,7 +140,7 @@ def get_current_status():
 
 def ensure_total_winners():
     """
-    Ensure total targets sum to 5,500 by setting to initial targets.
+    Ensure total targets sum to 5,000 by setting to initial targets.
     """
     quotas = Quota.objects.all().order_by('day')
     for q in quotas:

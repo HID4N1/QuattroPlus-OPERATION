@@ -9,6 +9,7 @@ import GiftStatsCard from '../components/GiftStatsCard';
 import AgentList from '../components/AgentList';
 import SupervisorList from '../components/SupervisorList';
 import POSList from '../components/POSList';
+import QuotaControl from '../components/QuotaControl';
 import Header from '../components/Header';
 import '../styles/Dashboard.css';
 
@@ -106,6 +107,13 @@ const Dashboard = () => {
 
           {/* Main Content: Charts and Lists */}
           <div className="charts-and-lists">
+            {/* Quota Control Section */}
+            <section className="quota-section">
+              <div className="quota-card">
+                <QuotaControl />
+              </div>
+            </section>
+
             {/* Charts Section */}
             <section className="charts-section">
               <h2 className="section-title">Analytics Overview</h2>

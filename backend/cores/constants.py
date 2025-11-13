@@ -23,22 +23,22 @@ TOTAL_RANGE_WINNERS = {
     'C': int(TOTAL_CAMPAIGN_WINNERS * RANGE_PERCENTAGES['C']),
 }
 
-# Initial quota targets (decreasing, summing to 5500)
+# Initial quota targets (decreasing, summing to 5000)
 INITIAL_QUOTA_TARGETS = {
-    1: 652,
-    2: 617,
-    3: 582,
-    4: 546,
-    5: 511,
-    6: 476,
-    7: 441,
-    8: 405,
-    9: 370,
-    10: 335,
-    11: 300,
-    12: 265,
-    13: 230,
-    14: 195,
+    1: 709,     #Day 24/11
+    2: 655,     #Day 25/11
+    3: 600,     #Day 26/11 
+    4: 546,     #Day 27/11
+    5: 492,     #Day 28/11
+    6: 438,     #Day 29/11
+    7: 384,     #Day 30/11
+    8: 330,     #Day 01/12
+    9: 276,     #Day 02/12
+    10: 222,    #Day 03/12
+    11: 168,    #Day 04/12
+    12: 110,    #Day 05/12
+    13: 60,    #Day 06/12
+    14: 10,    #Day 07/12  
 }
 
 
@@ -52,7 +52,24 @@ GAME_RULES = {
 
 # Agent limits
 AGENT_LIMITS = {
-    'daily_ticket_capacity': 1500,  
+    'daily_ticket_capacity': 1500,
+}
+
+# POS traffic multipliers for best days (POS ID: {day: multiplier})
+# Example: POS1 has 20% more traffic on day 1, 50% on day 7
+POS_TRAFFIC_MULTIPLIERS = {
+    1: {1: 1.2, 7: 1.5},  # Assuming POS IDs start from 1
+    # 2: {2: 1.3, 8: 1.4},
+    # 3: {3: 1.1, 9: 1.2},
+    # 4: {4: 1.25, 10: 1.35},
+    # 5: {5: 1.15, 11: 1.25},
+    # 6: {6: 1.2, 12: 1.3},
+    # 7: {7: 1.4, 13: 1.5},
+    # 8: {8: 1.3, 14: 1.4},
+    # 9: {9: 1.2},
+    # 10: {10: 1.25},
+    # 11: {11: 1.3},
+    # 12: {12: 1.35},
 }
 
 

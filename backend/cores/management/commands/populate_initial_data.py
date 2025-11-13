@@ -9,7 +9,8 @@ class Command(BaseCommand):
         fixtures = [
             'pos',
             'users',
-            'gifts'
+            'gifts',
+            'quotas'
         ]
         for fixture in fixtures:
             try:

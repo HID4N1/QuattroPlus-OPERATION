@@ -1,0 +1,217 @@
+.quota-control-card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.quota-control-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+}
+
+.quota-control-header {
+  padding: 1.5rem 1.5rem 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: #f8fafc;
+}
+
+.quota-control-header h3 {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 0.25rem 0;
+}
+
+.quota-control-header p {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.quota-loading,
+.quota-error {
+  padding: 2rem;
+  text-align: center;
+  color: #64748b;
+}
+
+.loading-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid #e2e8f0;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem auto;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.quota-days-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.quota-day-item {
+  background: #ffffff;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.quota-day-item:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+  border-color: #cbd5e1;
+}
+
+.quota-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.day-number {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+
+
+.quota-progress-container {
+  margin-bottom: 0.5rem;
+}
+
+.quota-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.quota-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.quota-progress-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.actual-winners {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.target-winners {
+  color: #64748b;
+}
+
+.progress-percentage {
+  font-weight: 500;
+  color: #3b82f6;
+}
+
+.quota-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: capitalize;
+}
+
+@media (max-width: 768px) {
+  .quota-control-header {
+    padding: 1.25rem 1.25rem 0.875rem 1.25rem;
+  }
+
+  .quota-control-header h3 {
+    font-size: 1rem;
+  }
+
+  .quota-control-header p {
+    font-size: 0.8125rem;
+  }
+
+  .quota-day-item {
+    padding: 0.875rem 1.25rem;
+  }
+
+  .quota-day-header {
+    margin-bottom: 0.625rem;
+  }
+
+  .day-number {
+    font-size: 0.8125rem;
+  }
+
+
+
+  .quota-progress-text {
+    font-size: 0.6875rem;
+  }
+
+  .status-text {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .quota-control-card {
+    border-radius: 0.5rem;
+  }
+
+  .quota-control-header {
+    padding: 1rem 1rem 0.75rem 1rem;
+  }
+
+  .quota-control-header h3 {
+    font-size: 0.9375rem;
+  }
+
+  .quota-day-item {
+    padding: 0.75rem 1rem;
+  }
+
+  .quota-progress-bar {
+    height: 6px;
+  }
+
+  .quota-progress-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}

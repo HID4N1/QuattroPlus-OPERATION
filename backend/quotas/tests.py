@@ -17,7 +17,7 @@ class QuotaModelTest(TestCase):
 
     def test_initialize_quotas(self):
         quotas = Quota.objects.all().order_by('day')
-        self.assertEqual(quotas.count(), 12)
+        self.assertEqual(quotas.count(), 14)
         total_targets = sum(q.target_winners for q in quotas)
         self.assertEqual(total_targets, TOTAL_CAMPAIGN_WINNERS)
 
@@ -163,14 +163,14 @@ class QuotaUtilsTest(TestCase):
 
     def test_get_current_status(self):
         status_data = get_current_status()
-        self.assertEqual(len(status_data), 12)
+        self.assertEqual(len(status_data), 14)
         self.assertIn('day', status_data[0])
         self.assertIn('target', status_data[0])
         self.assertIn('actual', status_data[0])
 
     def test_get_campaign_projection(self):
         projection = get_campaign_projection()
-        self.assertEqual(len(projection), 12)
+        self.assertEqual(len(projection), 14)
         self.assertIn('day', projection[0])
         self.assertIn('target', projection[0])
         self.assertIn('unused', projection[0])
@@ -186,7 +186,7 @@ class QuotaAPITest(APITestCase):
         self.client.force_authenticate(user=self.admin_user)
         response = self.client.get('/api/quotas/current-status/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 12)
+        self.assertEqual(len(response.data), 14)
 
     def test_current_status_unauthenticated(self):
         response = self.client.get('/api/quotas/current-status/')
@@ -206,7 +206,7 @@ class QuotaAPITest(APITestCase):
         self.client.force_authenticate(user=self.admin_user)
         response = self.client.get('/api/quotas/campaign-projection/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 12)
+        self.assertEqual(len(response.data), 14)
 
     def test_adjust_day(self):
         self.client.force_authenticate(user=self.admin_user)
@@ -242,3 +242,71 @@ class QuotaAPITest(APITestCase):
         self.client.force_authenticate(user=self.supervisor_user)
         response = self.client.get('/api/quotas/campaign-projection/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_distribution_endpoint(self):
+        from users.models import PointOfSale
+        from games.models import Game, Ticket, Winner
+        from django.utils import timezone
+        from .models import DailyActivePOS, Quota
+        # Create 12 POS
+        poss = []
+        for i in range(1, 13):
+            pos = PointOfSale.objects.create(name=f'POS{i}', address=f'Addr{i}', city=f'City{i}')
+            poss.append(pos)
+        # Set all 12 as active POS for day 1
+        for pos in poss:
+            DailyActivePOS.objects.create(day=1, pos=pos)
+        # Initialize quotas using real logic (distributes initial targets)
+        Quota.initialize_quotas()
+        # Now create winners matching the target_a, target_b, target_c for each POS to simulate real data
+        games = []
+        tickets = []
+        winners = []
+        ticket_counter = 0
+        for pos in poss:
+            quota = Quota.objects.get(day=1, pos=pos)
+            # Create target_a winners in range A (stake >=50)
+            for j in range(quota.target_a):
+                game = Game.objects.create(game_date=timezone.now().date().replace(day=1))
+                ticket = Ticket.objects.create(agent=self.agent_user, external_ticket_number=f'test{ticket_counter}', numbers=[1,2,3,4], stake=60.0, game=game, pos=pos)
+                Winner.objects.create(ticket=ticket, matches_count=2)
+                ticket_counter += 1
+            # Create target_b winners in range B (10-50)
+            for j in range(quota.target_b):
+                game = Game.objects.create(game_date=timezone.now().date().replace(day=1))
+                ticket = Ticket.objects.create(agent=self.agent_user, external_ticket_number=f'test{ticket_counter}', numbers=[1,2,3,4], stake=30.0, game=game, pos=pos)
+                Winner.objects.create(ticket=ticket, matches_count=2)
+                ticket_counter += 1
+            # Create target_c winners in range C (5-10)
+            for j in range(quota.target_c):
+                game = Game.objects.create(game_date=timezone.now().date().replace(day=1))
+                ticket = Ticket.objects.create(agent=self.agent_user, external_ticket_number=f'test{ticket_counter}', numbers=[1,2,3,4], stake=7.0, game=game, pos=pos)
+                Winner.objects.create(ticket=ticket, matches_count=2)
+                ticket_counter += 1
+        # Authenticate and call endpoint
+        self.client.force_authenticate(user=self.admin_user)
+        response = self.client.get('/api/quotas/day/1/distribution/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.data
+        print("Winner Distribution for Day 1 (using initial quota targets):")
+        for item in data[:-1]:  # Exclude totals
+            print(f"POS {item['pos_name']} (ID: {item['pos_id']}): A={item['a']}, B={item['b']}, C={item['c']}")
+        totals = data[-1]
+        print(f"Totals: A={totals['total_a']}, B={totals['total_b']}, C={totals['total_c']}, Total Winners={totals['total_winners']}")
+        self.assertEqual(len(data), 13)  # 12 POS + 1 totals
+        # Check each POS distribution matches targets
+        for pos in poss:
+            quota = Quota.objects.get(day=1, pos=pos)
+            pos_data = next(d for d in data[:-1] if d['pos_id'] == pos.id)
+            self.assertEqual(pos_data['a'], quota.target_a)
+            self.assertEqual(pos_data['b'], quota.target_b)
+            self.assertEqual(pos_data['c'], quota.target_c)
+        # Check totals match sum of targets for the active POS only
+        total_a = sum(q.target_a for q in Quota.objects.filter(day=1, pos__in=poss))
+        total_b = sum(q.target_b for q in Quota.objects.filter(day=1, pos__in=poss))
+        total_c = sum(q.target_c for q in Quota.objects.filter(day=1, pos__in=poss))
+        total_winners = total_a + total_b + total_c
+        self.assertEqual(totals['total_a'], total_a)
+        self.assertEqual(totals['total_b'], total_b)
+        self.assertEqual(totals['total_c'], total_c)
+        self.assertEqual(totals['total_winners'], total_winners)

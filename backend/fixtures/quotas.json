@@ -1,0 +1,282 @@
+[
+  {
+    "model": "quotas.quota",
+    "pk": 1,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 1,
+      "pos": null,
+      "target_winners": 709,
+      "target_a": 70,
+      "target_b": 212,
+      "target_c": 427,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 2,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 2,
+      "pos": null,
+      "target_winners": 655,
+      "target_a": 65,
+      "target_b": 196,
+      "target_c": 394,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 3,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 3,
+      "pos": null,
+      "target_winners": 600,
+      "target_a": 60,
+      "target_b": 180,
+      "target_c": 360,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 4,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 4,
+      "pos": null,
+      "target_winners": 546,
+      "target_a": 54,
+      "target_b": 163,
+      "target_c": 329,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 5,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 5,
+      "pos": null,
+      "target_winners": 492,
+      "target_a": 49,
+      "target_b": 147,
+      "target_c": 296,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 6,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 6,
+      "pos": null,
+      "target_winners": 438,
+      "target_a": 43,
+      "target_b": 131,
+      "target_c": 264,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 7,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 7,
+      "pos": null,
+      "target_winners": 384,
+      "target_a": 38,
+      "target_b": 115,
+      "target_c": 231,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 8,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 8,
+      "pos": null,
+      "target_winners": 330,
+      "target_a": 33,
+      "target_b": 99,
+      "target_c": 198,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 9,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 9,
+      "pos": null,
+      "target_winners": 276,
+      "target_a": 27,
+      "target_b": 82,
+      "target_c": 167,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 10,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 10,
+      "pos": null,
+      "target_winners": 222,
+      "target_a": 22,
+      "target_b": 66,
+      "target_c": 134,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 11,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 11,
+      "pos": null,
+      "target_winners": 168,
+      "target_a": 16,
+      "target_b": 50,
+      "target_c": 102,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 12,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 12,
+      "pos": null,
+      "target_winners": 110,
+      "target_a": 11,
+      "target_b": 33,
+      "target_c": 66,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 13,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 13,
+      "pos": null,
+      "target_winners": 60,
+      "target_a": 6,
+      "target_b": 18,
+      "target_c": 36,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  },
+  {
+    "model": "quotas.quota",
+    "pk": 14,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-16T00:00:00Z",
+      "is_deleted": false,
+      "day": 14,
+      "pos": null,
+      "target_winners": 10,
+      "target_a": 1,
+      "target_b": 3,
+      "target_c": 6,
+      "actual_winners": 0,
+      "status": "active",
+      "carry_forward": 0,
+      "is_adjusted": false,
+      "carry_forward_available": false
+    }
+  }
+]
