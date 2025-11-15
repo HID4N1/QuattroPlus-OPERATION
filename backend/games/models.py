@@ -28,16 +28,24 @@ class Game(BaseModel):
         is_quatro_plus = self.ticket.Is_quatro_plus
         min_matches = 2 if is_quatro_plus else 4
 
-        # Check quota first
+        # Check quota first - use per-POS quota if ticket has POS, else global
+        from cores.constants import CAMPAIGN_START_DATE
         today = timezone.now().date()
+        campaign_day = (today - CAMPAIGN_START_DATE).days + 1
+        if campaign_day < 1 or campaign_day > 14:
+            campaign_day = 1  # Default to day 1 if out of range
+
         try:
-            quota = Quota.objects.get(day=today.day)
+            if self.ticket.pos:
+                quota = Quota.objects.get(day=campaign_day, pos=self.ticket.pos)
+            else:
+                quota = Quota.objects.get(day=campaign_day, pos=None)
         except Quota.DoesNotExist:
             # For testing, create quota if not exists
-            if 1 <= today.day <= 12:
-                quota = Quota.objects.get_or_create(day=today.day, defaults={'target_winners': 652})[0]
+            if 1 <= campaign_day <= 14:
+                quota = Quota.objects.get_or_create(day=campaign_day, pos=self.ticket.pos, defaults={'target_winners': 652})[0]
             else:
-                quota = Quota.objects.get_or_create(day=1, defaults={'target_winners': 652})[0]
+                quota = Quota.objects.get_or_create(day=1, pos=self.ticket.pos, defaults={'target_winners': 652})[0]
 
         if quota.actual_winners >= quota.target_winners:
             # Target winners hit, draw numbers that do not match the ticket's numbers

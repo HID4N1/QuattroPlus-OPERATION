@@ -1,3 +1,5 @@
+from datetime import date
+
 GIFT_RANGES = {
     'A': {'min': 50, 'max': float('inf')},  # 50+
     'B': {'min': 10, 'max': 50},           # 10-50
@@ -23,22 +25,25 @@ TOTAL_RANGE_WINNERS = {
     'C': int(TOTAL_CAMPAIGN_WINNERS * RANGE_PERCENTAGES['C']),
 }
 
+# Campaign start date
+CAMPAIGN_START_DATE = date(2025, 11, 15)  # Day 1 starts on 2025-11-15
+
 # Initial quota targets (decreasing, summing to 5000)
 INITIAL_QUOTA_TARGETS = {
-    1: 709,     #Day 24/11
-    2: 655,     #Day 25/11
-    3: 600,     #Day 26/11 
-    4: 546,     #Day 27/11
-    5: 492,     #Day 28/11
-    6: 438,     #Day 29/11
-    7: 384,     #Day 30/11
-    8: 330,     #Day 01/12
-    9: 276,     #Day 02/12
-    10: 222,    #Day 03/12
-    11: 168,    #Day 04/12
-    12: 110,    #Day 05/12
-    13: 60,    #Day 06/12
-    14: 10,    #Day 07/12  
+    1: 709,     #Day 15/11
+    2: 655,     #Day 16/11
+    3: 600,     #Day 17/11
+    4: 546,     #Day 18/11
+    5: 492,     #Day 19/11
+    6: 438,     #Day 20/11
+    7: 384,     #Day 21/11
+    8: 330,     #Day 22/11
+    9: 276,     #Day 23/11
+    10: 222,    #Day 24/11
+    11: 168,    #Day 25/11
+    12: 110,    #Day 26/11
+    13: 60,     #Day 27/11
+    14: 10,     #Day 28/11
 }
 
 
