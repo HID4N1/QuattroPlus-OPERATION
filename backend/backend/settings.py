@@ -27,33 +27,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-fri#!seq#mdhf$w4d(tluyqn%#x81=*lhdi1lx75scxgs6cs1j'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-fri#!seq#mdhf$w4d(tluyqn%#x81=*lhdi1lx75scxgs6cs1j')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = [
-    'testserver',
-    'localhost',
-    '127.0.0.1',
-    '192.168.11.120', # Home
-    '192.168.100.82', #cafe Oty MY
-    '192.168.100.163', #cafe passage
-    '192.168.1.157', #cafe Kandy
-]
+ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '').split(',') if host.strip()]
 
 # CORS settings
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-    'http://localhost:8081',  # Expo default port
-    'http://127.0.0.1:8081',
-    'http://192.168.11.120:8000', # Home
-    'http://192.168.100.82:8081', #cafe Oty MY
-    'http://192.168.100.163:8081', #cafe passage
-    'http://192.168.1.157:8081', #cafe Kandy
-
-]
+CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if origin.strip()]
 
 
 
@@ -159,7 +141,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Casablanca'
 
 USE_I18N = True
 
