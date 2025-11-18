@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../contexts/auth-context';
+import AnalyticsService from '../services/AnalyticsService';
 import './styles/Header.css';
 
 const Header = () => {
@@ -8,6 +9,15 @@ const Header = () => {
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to logout?')) {
       logout();
+    }
+  };
+
+  const handleDownloadReport = async () => {
+    try {
+      await AnalyticsService.downloadDailyReport();
+    } catch (error) {
+      alert('Failed to download daily report. Please try again.');
+      console.error('Download error:', error);
     }
   };
 
@@ -24,6 +34,13 @@ const Header = () => {
   return (
     <header className="header">
       <div className="left-section">
+        <button
+          onClick={handleDownloadReport}
+          className="download-btn"
+          title="Download Daily Report"
+        >
+          Daily Report
+        </button>
         <span className="date">
           {formatDate()} |
         </span>

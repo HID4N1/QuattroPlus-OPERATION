@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import WinnersPerPOSView, WinnersPerRangeView, WinnersPerDayView, POSStatisticsView, TotalPlaysView, GiftClaimsView, GiftStockLevelsView, GiftStockHistoryView, GiftStatisticsView
+from .views import WinnersPerPOSView, WinnersPerRangeView, WinnersPerDayView, POSStatisticsView, TotalPlaysView, GiftClaimsView, GiftStockLevelsView, GiftStockHistoryView, GiftStatisticsView, DailyReportDownloadView
 
 urlpatterns = [
     path('winners-per-pos/', WinnersPerPOSView.as_view(), name='winners-per-pos'),
@@ -11,4 +11,5 @@ urlpatterns = [
     path('gift-stock-levels/', GiftStockLevelsView.as_view(), name='gift-stock-levels'),
     path('gift-stock-history/', GiftStockHistoryView.as_view(), name='gift-stock-history'),
     path('gift-statistics/', GiftStatisticsView.as_view(), name='gift-statistics'),
+    path('daily-report/', DailyReportDownloadView.as_view(), name='daily-report'),
 ]

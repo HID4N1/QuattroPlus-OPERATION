@@ -41,11 +41,25 @@ class Game(BaseModel):
             else:
                 quota = Quota.objects.get(day=campaign_day, pos=None)
         except Quota.DoesNotExist:
-            # For testing, create quota if not exists
+            # For testing, create quota if not exists with proper targets
             if 1 <= campaign_day <= 14:
-                quota = Quota.objects.get_or_create(day=campaign_day, pos=self.ticket.pos, defaults={'target_winners': 652})[0]
+                # Determine if production or dev
+                is_production = Quota.objects.exists() and Quota.objects.first().is_production
+                from cores.constants import INITIAL_QUOTA_TARGETS, DEV_INITIAL_QUOTA_TARGETS, RANGE_PERCENTAGES
+                quota_targets = INITIAL_QUOTA_TARGETS if is_production else DEV_INITIAL_QUOTA_TARGETS
+                base_target = quota_targets.get(campaign_day, 25)  # Default to 25 for dev
+                target_a = int(base_target * RANGE_PERCENTAGES['A'])
+                target_b = int(base_target * RANGE_PERCENTAGES['B'])
+                target_c = base_target - target_a - target_b
+                quota = Quota.objects.get_or_create(day=campaign_day, pos=self.ticket.pos, defaults={
+                    'target_winners': base_target,
+                    'target_a': target_a,
+                    'target_b': target_b,
+                    'target_c': target_c,
+                    'is_production': is_production
+                })[0]
             else:
-                quota = Quota.objects.get_or_create(day=1, pos=self.ticket.pos, defaults={'target_winners': 652})[0]
+                quota = Quota.objects.get_or_create(day=1, pos=self.ticket.pos, defaults={'target_winners': 25, 'target_a': 2, 'target_b': 7, 'target_c': 16, 'is_production': False})[0]
 
         if quota.actual_winners >= quota.target_winners:
             # Target winners hit, draw numbers that do not match the ticket's numbers

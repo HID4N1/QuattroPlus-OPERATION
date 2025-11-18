@@ -3,5 +3,5 @@
 //export const API_BASE_URL = 'http://192.168.100.163:8000/api';  //cafe passage
 //export const API_BASE_URL = 'http://192.168.1.157:8000/api';  //cafe kandy
 //export const API_BASE_URL = 'http://192.168.11.125:8000/api';  //Home
-export const API_BASE_URL = 'http://192.168.11.125:8000/api';  //Local development
+export const API_BASE_URL = 'http://192.168.11.123:8000/api';  //Local development
 

@@ -130,6 +130,26 @@ class AnalyticsService {
         }
     }
 
+    async downloadDailyReport() {
+        try {
+            const response = await this.client.get('daily-report/', {
+                responseType: 'blob', // Important for file downloads
+            });
+            // Create a URL for the blob and trigger download
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `daily_report_${new Date().toISOString().split('T')[0]}.xlsx`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error downloading daily report:', error);
+            throw error;
+        }
+    }
+
     async getAllStatistics() {
         try {
             const [winnersPerPOS, winnersPerRange, winnersPerDay, posStatistics, totalPlays, giftClaims, giftStockLevels, giftStockHistory, giftStatistics] = await Promise.all([

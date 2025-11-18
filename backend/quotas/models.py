@@ -50,6 +50,7 @@ class Quota(BaseModel):
     carry_forward = models.PositiveIntegerField(default=0)  # Unused quotas carried to future days
     is_adjusted = models.BooleanField(default=False)  # Manually modified
     carry_forward_available = models.BooleanField(default=False)  # Has unused quotas to distribute
+    is_production = models.BooleanField(default=False)  # True for production quotas, False for development
 
     class Meta:
         ordering = ['day']
@@ -83,8 +84,9 @@ class Quota(BaseModel):
     @property
     def actual_a(self):
         """Actual winners in range A."""
-        from cores.constants import CAMPAIGN_START_DATE
-        campaign_date = CAMPAIGN_START_DATE + timezone.timedelta(days=self.day - 1)
+        from cores.constants import CAMPAIGN_START_DATE, DEV_CAMPAIGN_START_DATE
+        start_date = DEV_CAMPAIGN_START_DATE if not self.is_production else CAMPAIGN_START_DATE
+        campaign_date = start_date + timezone.timedelta(days=self.day - 1)
         queryset = Winner.objects.filter(ticket__game__game_date=campaign_date, ticket__stake__gte=GIFT_RANGES['A']['min'])
         if self.pos:
             queryset = queryset.filter(ticket__pos=self.pos)
@@ -93,8 +95,9 @@ class Quota(BaseModel):
     @property
     def actual_b(self):
         """Actual winners in range B."""
-        from cores.constants import CAMPAIGN_START_DATE
-        campaign_date = CAMPAIGN_START_DATE + timezone.timedelta(days=self.day - 1)
+        from cores.constants import CAMPAIGN_START_DATE, DEV_CAMPAIGN_START_DATE
+        start_date = DEV_CAMPAIGN_START_DATE if not self.is_production else CAMPAIGN_START_DATE
+        campaign_date = start_date + timezone.timedelta(days=self.day - 1)
         queryset = Winner.objects.filter(
             ticket__game__game_date=campaign_date,
             ticket__stake__gte=GIFT_RANGES['B']['min'],
@@ -107,8 +110,9 @@ class Quota(BaseModel):
     @property
     def actual_c(self):
         """Actual winners in range C."""
-        from cores.constants import CAMPAIGN_START_DATE
-        campaign_date = CAMPAIGN_START_DATE + timezone.timedelta(days=self.day - 1)
+        from cores.constants import CAMPAIGN_START_DATE, DEV_CAMPAIGN_START_DATE
+        start_date = DEV_CAMPAIGN_START_DATE if not self.is_production else CAMPAIGN_START_DATE
+        campaign_date = start_date + timezone.timedelta(days=self.day - 1)
         queryset = Winner.objects.filter(
             ticket__game__game_date=campaign_date,
             ticket__stake__gte=GIFT_RANGES['C']['min'],
@@ -121,8 +125,9 @@ class Quota(BaseModel):
     def update_actual_winners(self):
         """Update actual winners from Winner model for this day, optionally per POS."""
         # Count winners from all games on this campaign day, filtered by POS if set
-        from cores.constants import CAMPAIGN_START_DATE
-        campaign_date = CAMPAIGN_START_DATE + timezone.timedelta(days=self.day - 1)
+        from cores.constants import CAMPAIGN_START_DATE, DEV_CAMPAIGN_START_DATE
+        start_date = DEV_CAMPAIGN_START_DATE if not self.is_production else CAMPAIGN_START_DATE
+        campaign_date = start_date + timezone.timedelta(days=self.day - 1)
         queryset = Winner.objects.filter(ticket__game__game_date=campaign_date)
         if self.pos:
             queryset = queryset.filter(ticket__pos=self.pos)
@@ -133,8 +138,30 @@ class Quota(BaseModel):
     def redistribute_unused_quotas():
         """
         Redistribute unused quotas from past days to future days, per POS or globally.
-        Maintain decreasing trend, total 5000, and gift ratios.
+        Maintain decreasing trend, total winners, and gift ratios.
         """
+        from cores.constants import DEV_INITIAL_QUOTA_TARGETS, DEV_TOTAL_CAMPAIGN_WINNERS
+
+        # Update carry_forward_available for all quotas
+        for q in Quota.objects.all():
+            q.carry_forward_available = q.unused_quotas > 0
+            q.save()
+
+        # Determine if production or dev based on existing quotas (assume consistent)
+        sample_quota = Quota.objects.first()
+        if sample_quota:
+            is_production = sample_quota.is_production
+        else:
+            is_production = False  # Default to dev if no quotas
+
+        # Choose constants based on is_production
+        if is_production:
+            quota_targets = INITIAL_QUOTA_TARGETS
+            total_winners = TOTAL_CAMPAIGN_WINNERS
+        else:
+            quota_targets = DEV_INITIAL_QUOTA_TARGETS
+            total_winners = DEV_TOTAL_CAMPAIGN_WINNERS
+
         # Group quotas by POS (None for global)
         pos_groups = {}
         for quota in Quota.objects.all():
@@ -156,7 +183,7 @@ class Quota(BaseModel):
 
             # Reset future days to initial targets, scaled by POS traffic if applicable, and split by ranges
             for q in future_days:
-                base_target = INITIAL_QUOTA_TARGETS[q.day]
+                base_target = quota_targets[q.day]
                 multiplier = 1.0
                 if q.pos and q.pos.id in POS_TRAFFIC_MULTIPLIERS and q.day in POS_TRAFFIC_MULTIPLIERS[q.pos.id]:
                     multiplier = POS_TRAFFIC_MULTIPLIERS[q.pos.id][q.day]
@@ -191,9 +218,9 @@ class Quota(BaseModel):
                 best_day.target_b += int(remainder * RANGE_PERCENTAGES['B'])
                 best_day.target_c += remainder - (best_day.target_a - int((best_day.target_winners - remainder) * RANGE_PERCENTAGES['A'])) - (best_day.target_b - int((best_day.target_winners - remainder) * RANGE_PERCENTAGES['B']))
                 best_day.save()
-            # Ensure total per POS group sums to proportional share of TOTAL_CAMPAIGN_WINNERS
+            # Ensure total per POS group sums to proportional share of total_winners
             total_current = sum(q.target_winners for q in quotas)
-            pos_share = TOTAL_CAMPAIGN_WINNERS // len(pos_groups) if pos_groups else TOTAL_CAMPAIGN_WINNERS
+            pos_share = total_winners // len(pos_groups) if pos_groups else total_winners
             diff = pos_share - total_current
             if diff != 0:
                 # Adjust future days proportionally
@@ -223,26 +250,43 @@ class Quota(BaseModel):
 
 
     @staticmethod
-    def initialize_quotas():
+    def initialize_quotas(is_production=False):
         """Initialize quotas with initial targets, always create global quotas, and per-POS if POS exist."""
         from users.models import PointOfSale
+        from cores.constants import DEV_TOTAL_CAMPAIGN_WINNERS, DEV_INITIAL_QUOTA_TARGETS
         poss = PointOfSale.objects.all()
 
+        # Choose constants based on is_production
+        if is_production:
+            quota_targets = INITIAL_QUOTA_TARGETS
+            total_winners = TOTAL_CAMPAIGN_WINNERS
+        else:
+            quota_targets = DEV_INITIAL_QUOTA_TARGETS
+            total_winners = DEV_TOTAL_CAMPAIGN_WINNERS
+
         # Always create global quotas
-        for day, target in INITIAL_QUOTA_TARGETS.items():
+        for day, target in quota_targets.items():
             target_a = int(target * RANGE_PERCENTAGES['A'])
             target_b = int(target * RANGE_PERCENTAGES['B'])
             target_c = target - target_a - target_b
-            Quota.objects.get_or_create(day=day, pos=None, defaults={
+            quota, created = Quota.objects.get_or_create(day=day, pos=None, defaults={
                 'target_winners': target,
                 'target_a': target_a,
                 'target_b': target_b,
-                'target_c': target_c
+                'target_c': target_c,
+                'is_production': is_production
             })
+            if not created:
+                quota.target_winners = target
+                quota.target_a = target_a
+                quota.target_b = target_b
+                quota.target_c = target_c
+                quota.is_production = is_production
+                quota.save()
 
         # If POS exist, also create per-POS quotas
         if poss.exists():
-            for day, base_target in INITIAL_QUOTA_TARGETS.items():
+            for day, base_target in quota_targets.items():
                 active_pos = DailyActivePOS.objects.filter(day=day).select_related('pos')
                 if not active_pos.exists():
                     continue  # Skip if no active POS for day
@@ -260,12 +304,20 @@ class Quota(BaseModel):
                     target_a = int(target * RANGE_PERCENTAGES['A'])
                     target_b = int(target * RANGE_PERCENTAGES['B'])
                     target_c = target - target_a - target_b
-                    Quota.objects.get_or_create(day=day, pos=active_pos_entry.pos, defaults={
+                    quota, created = Quota.objects.get_or_create(day=day, pos=active_pos_entry.pos, defaults={
                         'target_winners': target,
                         'target_a': target_a,
                         'target_b': target_b,
-                        'target_c': target_c
+                        'target_c': target_c,
+                        'is_production': is_production
                     })
+                    if not created:
+                        quota.target_winners = target
+                        quota.target_a = target_a
+                        quota.target_b = target_b
+                        quota.target_c = target_c
+                        quota.is_production = is_production
+                        quota.save()
 
     def __str__(self):
         pos_str = f"POS {self.pos.name}" if self.pos else "Global"

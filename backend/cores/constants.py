@@ -26,7 +26,10 @@ TOTAL_RANGE_WINNERS = {
 }
 
 # Campaign start date
-CAMPAIGN_START_DATE = date(2025, 11, 15)  # Day 1 starts on 2025-11-15
+CAMPAIGN_START_DATE = date(2025, 11, 24)  # Day 1 starts on 2025-11-24
+
+# Dev campaign start date
+DEV_CAMPAIGN_START_DATE = date.today()  # Dev starts today
 
 # Initial quota targets (decreasing, summing to 5000)
 INITIAL_QUOTA_TARGETS = {
@@ -46,6 +49,15 @@ INITIAL_QUOTA_TARGETS = {
     14: 10,     #Day 28/11
 }
 
+# Dev quota constants (small, 4 days)
+DEV_TOTAL_CAMPAIGN_WINNERS = 100
+DEV_INITIAL_QUOTA_TARGETS = {
+    1: 25,
+    2: 25,
+    3: 25,
+    4: 25,
+}
+
 
 
 # Game rules
@@ -63,7 +75,7 @@ AGENT_LIMITS = {
 # POS traffic multipliers for best days (POS ID: {day: multiplier})
 # Example: POS1 has 20% more traffic on day 1, 50% on day 7
 POS_TRAFFIC_MULTIPLIERS = {
-    1: {1: 1.2, 7: 1.5},  # Assuming POS IDs start from 1
+    #1: {1: 1.2, 7: 1.5},  # Assuming POS IDs start from 1
     # 2: {2: 1.3, 8: 1.4},
     # 3: {3: 1.1, 9: 1.2},
     # 4: {4: 1.25, 10: 1.35},
