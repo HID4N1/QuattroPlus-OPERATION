@@ -135,12 +135,30 @@ class Quota(BaseModel):
         self.save()
 
     @staticmethod
+    def update_statuses():
+        """
+        Update quota statuses based on current date.
+        Set past days to 'closed'.
+        """
+        from cores.constants import CAMPAIGN_START_DATE, DEV_CAMPAIGN_START_DATE
+        today = timezone.now().date()
+        # Determine if production or dev
+        is_production = Quota.objects.exists() and Quota.objects.first().is_production
+        start_date = CAMPAIGN_START_DATE if is_production else DEV_CAMPAIGN_START_DATE
+        current_day = (today - start_date).days + 1
+        # Close past days
+        Quota.objects.filter(day__lt=current_day, status='active').update(status='closed')
+
+    @staticmethod
     def redistribute_unused_quotas():
         """
         Redistribute unused quotas from past days to future days, per POS or globally.
         Maintain decreasing trend, total winners, and gift ratios.
         """
         from cores.constants import DEV_INITIAL_QUOTA_TARGETS, DEV_TOTAL_CAMPAIGN_WINNERS
+
+        # First, update statuses
+        Quota.update_statuses()
 
         # Update carry_forward_available for all quotas
         for q in Quota.objects.all():

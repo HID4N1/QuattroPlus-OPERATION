@@ -1,5 +1,5 @@
-import React from 'react';
-import { TouchableOpacity, Text, Alert } from 'react-native';
+import React, { useState } from 'react';
+import { TouchableOpacity, Text, Alert, ActivityIndicator } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import OcrService from '../services/OcrService';
 import type { TicketData } from '../services/OcrService';
@@ -11,6 +11,8 @@ interface OcrButtonProps {
 }
 
 const OcrButton: React.FC<OcrButtonProps> = ({ onDataExtracted, style, title = 'Scan Ticket' }) => {
+  const [isProcessing, setIsProcessing] = useState(false);
+
   const pickImage = async () => {
     // Request camera permissions
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -20,14 +22,21 @@ const OcrButton: React.FC<OcrButtonProps> = ({ onDataExtracted, style, title = '
     }
 
     // Launch camera
+    console.log('Launching camera with options:', {
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [5, 5],
+      quality: 1,
+    });
     const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
     });
 
     if (!result.canceled) {
+      setIsProcessing(true);
       try {
         const imageUri = result.assets[0].uri;
         const parsedData = await OcrService.processTicketImage(imageUri);
@@ -41,13 +50,19 @@ const OcrButton: React.FC<OcrButtonProps> = ({ onDataExtracted, style, title = '
         }
         Alert.alert('Error', errorMessage);
         console.error(error);
+      } finally {
+        setIsProcessing(false);
       }
     }
   };
 
   return (
-    <TouchableOpacity onPress={pickImage} style={style}>
-      <Text>{title}</Text>
+    <TouchableOpacity onPress={pickImage} style={style} disabled={isProcessing}>
+      {isProcessing ? (
+        <ActivityIndicator size="small" color="#fff" />
+      ) : (
+        <Text>{title}</Text>
+      )}
     </TouchableOpacity>
   );
 };

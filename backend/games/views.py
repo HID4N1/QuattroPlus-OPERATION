@@ -1,4 +1,6 @@
 import logging
+import tempfile
+import os
 from rest_framework import viewsets, status, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -8,6 +10,7 @@ from django.db import transaction, IntegrityError
 from django.core.exceptions import ValidationError
 from .models import Game, Ticket, Winner, Gift
 from .serializers import GameSerializer, TicketSerializer, WinnerSerializer, GiftSerializer
+from .ocr_utils import extract_ticket_data
 from cores.exceptions import GameRuleViolationError, InsufficientQuotaError, AgentLimitExceededError
 from cores.constants import GAME_RULES, GIFT_RANGES, AGENT_LIMITS
 from quotas.models import Quota
@@ -99,6 +102,38 @@ class TicketViewSet(viewsets.ModelViewSet):
             'gift': gift
         })
 
+    @action(detail=False, methods=['post'])
+    def extract_ticket_data(self, request):
+        logger.info("extract_ticket_data action called")
+        if 'image' not in request.FILES:
+            logger.error("No image file provided in request")
+            return Response({'error': 'No image file provided'}, status=status.HTTP_400_BAD_REQUEST)
+
+        image_file = request.FILES['image']
+        logger.info(f"Image file received: {image_file.name}, size: {image_file.size}")
+
+        try:
+            # Save the uploaded file temporarily
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.jpg') as temp_file:
+                for chunk in image_file.chunks():
+                    temp_file.write(chunk)
+                temp_file_path = temp_file.name
+            logger.info(f"Temporary file created at: {temp_file_path}")
+
+            # Extract data using OCR
+            extracted_data = extract_ticket_data(temp_file_path)
+            logger.info(f"OCR extracted data: {extracted_data}")
+
+            # Clean up temp file
+            os.unlink(temp_file_path)
+            logger.info("Temporary file cleaned up")
+
+            return Response(extracted_data)
+
+        except Exception as e:
+            logger.error(f"OCR processing failed: {str(e)}")
+            return Response({'error': 'Failed to process image'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 class GiftViewSet(viewsets.ModelViewSet):
     queryset = Gift.objects.all()
     serializer_class = GiftSerializer
@@ -137,5 +172,7 @@ class WinnerViewSet(viewsets.ModelViewSet):
         unclaimed = Winner.objects.filter(gift_claimed=False)
         serializer = self.get_serializer(unclaimed, many=True)
         return Response(serializer.data)
+
+
 
 # classic Quatro game normal quattro with order and all the numbers should match

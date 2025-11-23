@@ -323,30 +323,42 @@ class DailyReportDownloadView(APIView):
             ws3.cell(row=row_num, column=3, value=item['total_winners'])
             ws3.cell(row=row_num, column=4, value=item['total_stake'])
 
-        # Sheet 4: Gift Claims
-        ws4 = wb.create_sheet("Gift Claims")
-        ws4['A1'] = "Daily Report - Gift Claims"
+        # Sheet 4: Tickets Summary
+        ws4 = wb.create_sheet("Tickets Summary")
+        ws4['A1'] = "Daily Report - Tickets Summary"
         ws4['A1'].font = Font(bold=True, size=14)
         ws4['A2'] = f"Date: {today}"
-        ws4['A3'] = "Gift Range"
-        ws4['B3'] = "Claims Count"
+        ws4['A3'] = "TRNS"
+        ws4['B3'] = "Phone Number"
+        ws4['C3'] = "Stake"
+        ws4['D3'] = "POS"
+        ws4['E3'] = "Is Quattro Plus"
+        # after OCR integration
+        # dettaillat
+        # CRC
+        # age verified
         ws4['A3'].font = Font(bold=True)
         ws4['B3'].font = Font(bold=True)
+        ws4['C3'].font = Font(bold=True)
+        ws4['D3'].font = Font(bold=True)
+        ws4['E3'].font = Font(bold=True)
 
-        queryset = GiftClaim.objects.select_related('winner__ticket__agent__point_of_sale')
+        queryset = Ticket.objects.filter(game__game_date=today).select_related('agent__point_of_sale')
         if user.role == CustomUser.Roles.SUPERVISOR:
-            queryset = queryset.filter(winner__ticket__agent__supervisor=user)
+            queryset = queryset.filter(agent__supervisor=user)
 
-        claims_per_range = (
-            queryset.filter(claimed_at__date=today)
-            .values('gift_range')
-            .annotate(claims_count=Count('id'))
-            .order_by('gift_range')
+        tickets_summary = (
+            queryset
+            .values('external_ticket_number', 'phone_number', 'stake', 'agent__point_of_sale__name', 'Is_quatro_plus')
+            .order_by('external_ticket_number')
         )
 
-        for row_num, item in enumerate(claims_per_range, start=4):
-            ws4.cell(row=row_num, column=1, value=item['gift_range'])
-            ws4.cell(row=row_num, column=2, value=item['claims_count'])
+        for row_num, item in enumerate(tickets_summary, start=4):
+            ws4.cell(row=row_num, column=1, value=item['external_ticket_number'])
+            ws4.cell(row=row_num, column=2, value=item['phone_number'])
+            ws4.cell(row=row_num, column=3, value=item['stake'])
+            ws4.cell(row=row_num, column=4, value=item['agent__point_of_sale__name'])
+            ws4.cell(row=row_num, column=5, value=item['Is_quatro_plus'])
 
         # Sheet 5: Gift Stock Levels
         ws5 = wb.create_sheet("Gift Stock Levels")

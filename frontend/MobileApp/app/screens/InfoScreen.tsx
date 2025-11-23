@@ -19,6 +19,8 @@ export default function InfoScreen() {
   const [price, setPrice] = useState('');
   const [agentId, setAgentId] = useState('');
   const [posName, setPosName] = useState('');
+  const [detaillant, setDetaillant] = useState('');
+  const [crc, setCrc] = useState('');
   const [focused, setFocused] = useState<'ticket' | 'price' | null>(null);
   const [loading, setLoading] = useState(false);
   const [availableGifts, setAvailableGifts] = useState<Gift[]>([]);
@@ -36,7 +38,7 @@ export default function InfoScreen() {
     const sortedGroups = Object.values(groups).sort((a, b) => b[0].range.localeCompare(a[0].range));
     return sortedGroups;
   }, [availableGifts]);
-  const ticketValid = useMemo(() => ticket.number.trim().length >= 4, [ticket.number]);
+  const ticketValid = useMemo(() => ticket.number.trim().length >= 25, [ticket.number]);
 
   const parsedPrice = useMemo(() => parseFloat(price.replace(',', '.')) || 0, [price]);
   const priceValid = useMemo(() => parsedPrice >= 5, [parsedPrice]);
@@ -48,7 +50,7 @@ export default function InfoScreen() {
   const goNext = () => {
     router.push({
       pathname: '/screens/Quattro',
-      params: { ticketNumber: ticket.number, agentId, price, age_verified: ticket.age_verified ? 'true' : 'false', isQuattroPlus: isQuattroPlus ? 'true' : 'false' },
+      params: { ticketNumber: ticket.number, agentId, price, age_verified: ticket.age_verified ? 'true' : 'false', isQuattroPlus: isQuattroPlus ? 'true' : 'false', detaillant, crc },
     });
   };
 
@@ -62,11 +64,12 @@ export default function InfoScreen() {
   };
 
   const handleOcrData = (data: TicketData) => {
-    if (data.trns) {
-      setTicket(prev => ({ ...prev, number: data.trns || '' }));
+    console.log('OCR data received:', data);
+    if (data.external_ticket_number) {
+      setTicket(prev => ({ ...prev, number: data.external_ticket_number || '' }));
     }
-    if (data.montant) {
-      setPrice(data.montant);
+    if (data.stake) {
+      setPrice(data.stake.toString());
     }
   };
 
@@ -309,6 +312,7 @@ export default function InfoScreen() {
               onSubmitEditing={() => priceInputRef.current?.focus()}
               blurOnSubmit={false}
               maxLength={30}
+              // the minimum lenght of TRNS is 33 NUmber
               onFocus={() => setFocused('ticket')}
               onBlur={() => setFocused((f) => (f === 'ticket' ? null : f))}
             />
@@ -327,6 +331,9 @@ export default function InfoScreen() {
               <Text style={{ color: '#10B981', fontWeight: '700' }}>✅ Numéro valide</Text>
             ) : null}
           </Animated.View>
+          {!ticketValid && ticket.number.length > 0 && (
+            <Text style={{ color: '#EF4444', fontWeight: '700', marginTop: 6 }}>❌ Le numéro de ticket doit contenir au moins 25 caractères</Text>
+          )}
           <View style={styles.divider} />
           <View style={styles.formHeaderRow}>
             <Text style={[styles.label, { marginTop: 0 }]}>Mise</Text>

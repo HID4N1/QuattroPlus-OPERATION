@@ -16,12 +16,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { GameService } from '../services/GameService';
 
 export default function Quattro() {
-  const { ticketNumber, agentId, price, age_verified, isQuattroPlus } = useLocalSearchParams<{
+  const { ticketNumber, agentId, price, age_verified, isQuattroPlus, detaillant, crc } = useLocalSearchParams<{
     ticketNumber?: string;
     agentId?: string;
     price?: string;
     age_verified?: string;
     isQuattroPlus?: string;
+    detaillant?: string;
+    crc?: string;
   }>();
   const [numbers, setNumbers] = useState<string[]>(['', '', '', '']);
 
@@ -105,11 +107,23 @@ export default function Quattro() {
       return;
     }
 
+    // Validate extracted data from OCR
+    const trimmedTicketNumber = ticketNumber?.trim() || '';
+    if (!trimmedTicketNumber) {
+      Alert.alert('Erreur', 'Numéro de ticket manquant. Veuillez scanner le ticket à nouveau.');
+      return;
+    }
+
+    const stake = parseFloat((price || '0').replace(',', '.'));
+    if (isNaN(stake) || stake < 5) {
+      Alert.alert('Erreur', 'Mise invalide. La mise doit être au moins 5 DH. Veuillez scanner le ticket à nouveau.');
+      return;
+    }
+
     try {
-      const stake = parseFloat((price || '0').replace(',', '.'));
       const ageVerified = age_verified === 'true';
       const response = await GameService.createTicket(
-        ticketNumber || '',
+        trimmedTicketNumber,
         agentId || '',
         numbers.map((n) => parseInt(n)),
         stake,

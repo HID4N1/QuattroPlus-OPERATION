@@ -128,7 +128,7 @@ class Ticket(BaseModel):
     Model representing a ticket purchased by an agent for a player using external ticket info.
     """
     agent = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='tickets')
-    external_ticket_number = models.CharField(max_length=20, unique=True)  # Ticket number from external game for player identification
+    external_ticket_number = models.CharField(max_length=50, unique=True)  # Ticket number from external game for player identification
     numbers = models.JSONField()  # List of numbers selected by agent for our game
     stake = models.DecimalField(max_digits=10, decimal_places=2)  # Price from external ticket
     CRC = models.CharField(max_length=64,null=True, blank=True)  #CRC from external ticket
@@ -164,6 +164,11 @@ class Ticket(BaseModel):
             raise ValidationError("External ticket number is required.")
 
     def save(self, *args, **kwargs):
+        import logging
+        logger = logging.getLogger('quattroplus.ticket.model.save')
+
+        logger.info(f"Saving Ticket with CRC: {self.CRC}, Detaillant: {self.Detaillant}")
+
         self.full_clean()
         # Populate winning_numbers from game if available
         if self.game.drawn_numbers:
