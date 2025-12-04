@@ -7,7 +7,9 @@ import {
   ScrollView,
   Alert,
   Image,
+  TouchableOpacity,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import NextButton from '../components/NextButton';
 import { styles } from './Login.styles';
 import { AuthService } from '../services/AuthService';
@@ -16,6 +18,7 @@ import { router } from 'expo-router';
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -85,9 +88,16 @@ export default function LoginScreen() {
               placeholderTextColor="#9CA3AF"
               style={styles.input}
               returnKeyType="done"
-              secureTextEntry
+              secureTextEntry={!showPassword}
               autoCapitalize="none"
             />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <Ionicons
+                name={showPassword ? 'eye-off' : 'eye'}
+                size={24}
+                color="#9CA3AF"
+              />
+            </TouchableOpacity>
           </View>
           {error && (
             <Text style={{ color: '#DC2626', marginTop: 10, fontWeight: '600' }}>{error}</Text>

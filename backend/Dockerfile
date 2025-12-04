@@ -24,7 +24,7 @@ COPY . .
 
 # Run migrations and collect static files (skip if DB not available)
 # RUN python manage.py migrate --noinput || echo "Migration skipped - DB not available"
-# RUN python manage.py collectstatic --noinput
+RUN python manage.py collectstatic --noinput
 
 # Expose port
 EXPOSE 8000

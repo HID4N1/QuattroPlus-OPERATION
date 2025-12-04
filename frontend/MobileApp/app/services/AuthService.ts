@@ -1,6 +1,6 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { API_BASE_URL, API_BASE_URL_WEB } from './config';
+import { API_BASE_URL} from './config';
 import { Platform } from 'react-native';
 
 

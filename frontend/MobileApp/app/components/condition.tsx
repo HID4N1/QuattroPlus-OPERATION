@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 
@@ -7,23 +7,12 @@ interface ConditionProps {
 }
 
 export default function Condition({ onAccept }: ConditionProps) {
-  const [isScrolledToBottom, setIsScrolledToBottom] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
-
-  const handleScroll = (event: any) => {
-    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
-    const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 20;
-    setIsScrolledToBottom(isCloseToBottom);
-  };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Terms and Conditions</Text>
       <ScrollView
-        ref={scrollViewRef}
         style={styles.scrollView}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
       >
         <Text style={styles.content}>
           {/* Placeholder content - replace with actual terms */}
@@ -40,9 +29,8 @@ export default function Condition({ onAccept }: ConditionProps) {
         </Text>
       </ScrollView>
       <TouchableOpacity
-        style={[styles.acceptButton, { backgroundColor: isScrolledToBottom ? colors.primaryBlue : '#ccc' }]}
-        onPress={isScrolledToBottom ? onAccept : undefined}
-        disabled={!isScrolledToBottom}
+        style={[styles.acceptButton, { backgroundColor: colors.primaryBlue }]}
+        onPress={onAccept}
       >
         <Text style={styles.acceptText}>Accept</Text>
       </TouchableOpacity>

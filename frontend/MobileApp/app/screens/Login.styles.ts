@@ -33,6 +33,8 @@ export const styles = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 12,
     paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  input: { paddingVertical: 8, fontSize: 16 },
+  input: { paddingVertical: 8, fontSize: 16, flex: 1 },
 });
