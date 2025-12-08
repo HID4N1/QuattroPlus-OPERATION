@@ -50,6 +50,126 @@ class QuotaService {
             throw error;
         }
     }
+
+    async listQuotas() {
+        try {
+            const response = await this.client.get('list-quotas/');
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching quotas:', error);
+            throw error;
+        }
+    }
+
+    async createQuota(quotaData) {
+        try {
+            const data = { ...quotaData };
+            if (data.day && data.day instanceof Date) {
+                data.day = data.day.toISOString().split('T')[0];
+            }
+            // Remove pos_id if present
+            delete data.pos_id;
+            const response = await this.client.post('create-quota/', data);
+            return response.data;
+        } catch (error) {
+            console.error('Error creating quota:', error);
+            throw error;
+        }
+    }
+
+    async updateQuota(quotaId, quotaData) {
+        try {
+            const response = await this.client.patch(`update/${quotaId}/`, quotaData);
+            return response.data;
+        } catch (error) {
+            console.error('Error updating quota:', error);
+            throw error;
+        }
+    }
+
+    async carryForward() {
+        try {
+            const response = await this.client.post('carry-forward/');
+            return response.data;
+        } catch (error) {
+            console.error('Error carrying forward:', error);
+            throw error;
+        }
+    }
+
+    async redistribute() {
+        try {
+            const response = await this.client.post('redistribute/');
+            return response.data;
+        } catch (error) {
+            console.error('Error redistributing:', error);
+            throw error;
+        }
+    }
+
+    async getCampaignProjection() {
+        try {
+            const response = await this.client.get('campaign-projection/');
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching campaign projection:', error);
+            throw error;
+        }
+    }
+
+    async adjustQuota(day, newTarget) {
+        try {
+            const data = { target: newTarget };
+            const response = await this.client.patch(`day/${day}/adjust/`, data);
+            return response.data;
+        } catch (error) {
+            console.error('Error adjusting quota:', error);
+            throw error;
+        }
+    }
+
+    async autoRedistribute() {
+        try {
+            const response = await this.client.post('auto-redistribute/');
+            return response.data;
+        } catch (error) {
+            console.error('Error auto redistributing:', error);
+            throw error;
+        }
+    }
+
+    async getDistribution(day) {
+        try {
+            const dayStr = day instanceof Date ? day.toISOString().split('T')[0] : day;
+            const response = await this.client.get(`day/${dayStr}/distribution/`);
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching distribution:', error);
+            throw error;
+        }
+    }
+
+    async getActivePos(day) {
+        try {
+            const dayStr = day instanceof Date ? day.toISOString().split('T')[0] : day;
+            const response = await this.client.get(`active-pos/${dayStr}/`);
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching active POS:', error);
+            throw error;
+        }
+    }
+
+    async setActivePos(day, posIds) {
+        try {
+            const dayStr = day instanceof Date ? day.toISOString().split('T')[0] : day;
+            const response = await this.client.post(`active-pos/${dayStr}/`, { pos_ids: posIds });
+            return response.data;
+        } catch (error) {
+            console.error('Error setting active POS:', error);
+            throw error;
+        }
+    }
 }
 
 const quotaService = new QuotaService();

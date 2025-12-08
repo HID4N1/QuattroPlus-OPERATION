@@ -28,40 +28,22 @@ class Game(BaseModel):
         is_quatro_plus = self.ticket.Is_quatro_plus
         min_matches = 2 if is_quatro_plus else 4
 
-        # Check quota first - use per-POS quota if ticket has POS, else global
-        from cores.constants import CAMPAIGN_START_DATE
+        # Check quota for today's date - always use global quota (pos=None)
         today = timezone.now().date()
-        campaign_day = (today - CAMPAIGN_START_DATE).days + 1
-        if campaign_day < 1 or campaign_day > 14:
-            campaign_day = 1  # Default to day 1 if out of range
 
         try:
-            if self.ticket.pos:
-                quota = Quota.objects.get(day=campaign_day, pos=self.ticket.pos)
-            else:
-                quota = Quota.objects.get(day=campaign_day, pos=None)
+            # Always use global quota (no pos field anymore)
+            quota = Quota.objects.get(day=today)
         except Quota.DoesNotExist:
-            # For testing, create quota if not exists with proper targets
-            if 1 <= campaign_day <= 14:
-                # Determine if production or dev
-                is_production = Quota.objects.exists() and Quota.objects.first().is_production
-                from cores.constants import INITIAL_QUOTA_TARGETS, DEV_INITIAL_QUOTA_TARGETS, RANGE_PERCENTAGES
-                quota_targets = INITIAL_QUOTA_TARGETS if is_production else DEV_INITIAL_QUOTA_TARGETS
-                base_target = quota_targets.get(campaign_day, 25)  # Default to 25 for dev
-                target_a = int(base_target * RANGE_PERCENTAGES['A'])
-                target_b = int(base_target * RANGE_PERCENTAGES['B'])
-                target_c = base_target - target_a - target_b
-                quota = Quota.objects.get_or_create(day=campaign_day, pos=self.ticket.pos, defaults={
-                    'target_winners': base_target,
-                    'target_a': target_a,
-                    'target_b': target_b,
-                    'target_c': target_c,
-                    'is_production': is_production
-                })[0]
-            else:
-                quota = Quota.objects.get_or_create(day=1, pos=self.ticket.pos, defaults={'target_winners': 25, 'target_a': 2, 'target_b': 7, 'target_c': 16, 'is_production': False})[0]
+            # For testing, create global quota if not exists with default targets
+            quota = Quota.objects.get_or_create(day=today, defaults={
+                'target': 25,
+                'target_a': 2,
+                'target_b': 7,
+                'target_c': 16
+            })[0]
 
-        if quota.actual_winners >= quota.target_winners:
+        if quota.actual >= quota.target:
             # Target winners hit, draw numbers that do not match the ticket's numbers
             if is_quatro_plus:
                 # Quatro Plus: avoid set intersection >= min_matches
@@ -113,12 +95,26 @@ class Game(BaseModel):
             matches = GAME_RULES['draw_count'] if won else 0
 
         if won:
-            if quota.actual_winners < quota.target_winners:
+            # Determine gift range
+            stake = self.ticket.stake
+            if stake >= GIFT_RANGES['A']['min']:
+                gift_range = 'A'
+            elif stake >= GIFT_RANGES['B']['min']:
+                gift_range = 'B'
+            else:
+                gift_range = 'C'
+            if Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
                 # Create winner
                 Winner.objects.create(ticket=self.ticket, matches_count=matches)
-                quota.actual_winners += 1
+                quota.actual += 1
+                if gift_range == 'A':
+                    quota.actual_a += 1
+                elif gift_range == 'B':
+                    quota.actual_b += 1
+                elif gift_range == 'C':
+                    quota.actual_c += 1
                 quota.save()
-            # Else, quota exceeded, no winner created (already handled by draw logic)
+            # Else, no gift available, no winner created
 
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"
@@ -169,17 +165,21 @@ class Ticket(BaseModel):
 
         logger.info(f"Saving Ticket with CRC: {self.CRC}, Detaillant: {self.Detaillant}")
 
-        self.full_clean()
-        # Populate winning_numbers from game if available
-        if self.game.drawn_numbers:
-            self.winning_numbers = self.game.drawn_numbers
-        # Populate pos from agent if available
-        if self.agent.point_of_sale:
-            self.pos = self.agent.point_of_sale
-        super().save(*args, **kwargs)
-        # Draw numbers immediately after saving ticket
-        if not self.game.drawn_numbers:
-            self.game.draw_numbers()
+        try:
+            self.full_clean()
+            # Populate winning_numbers from game if available
+            if self.game.drawn_numbers:
+                self.winning_numbers = self.game.drawn_numbers
+            # Populate pos from agent if available
+            if self.agent.point_of_sale:
+                self.pos = self.agent.point_of_sale
+            super().save(*args, **kwargs)
+            # Draw numbers immediately after saving ticket
+            if not self.game.drawn_numbers:
+                self.game.draw_numbers()
+        except Exception as e:
+            logger.error(f"Error saving ticket {self.external_ticket_number}: {str(e)}", exc_info=True)
+            raise
 
     def __str__(self):
         return f"Ticket {self.external_ticket_number} by {self.agent.username} for game {self.game.game_date}"

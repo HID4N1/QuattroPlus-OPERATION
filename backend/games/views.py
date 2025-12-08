@@ -63,25 +63,32 @@ class TicketViewSet(viewsets.ModelViewSet):
         request_data = self.request.data
         logger.info(f"Ticket creation attempt by agent {agent.username} (ID: {agent.id}). Request data: {request_data}")
 
-        # Check agent limits
-        today_tickets = Ticket.objects.filter(agent=agent, created_at__date=timezone.now().date()).count()
-        if today_tickets >= AGENT_LIMITS['daily_ticket_capacity']:
-            logger.warning(f"Daily ticket limit exceeded for agent {agent.username}. Current count: {today_tickets}")
-            raise serializers.ValidationError("Daily ticket limit exceeded")
-
-        # Create a new game for this ticket
-        today = timezone.now().date()
-        game = Game.objects.create(game_date=today)
-
         try:
+            # Check agent limits
+            today_tickets = Ticket.objects.filter(agent=agent, created_at__date=timezone.now().date()).count()
+            if today_tickets >= AGENT_LIMITS['daily_ticket_capacity']:
+                logger.warning(f"Daily ticket limit exceeded for agent {agent.username}. Current count: {today_tickets}")
+                raise serializers.ValidationError({"error": "Daily ticket limit exceeded"})
+
+            # Create a new game for this ticket
+            today = timezone.now().date()
+            game = Game.objects.create(game_date=today)
+
+            # Save the ticket - this will trigger validation and game draw
             serializer.save(agent=agent, game=game)
             logger.info(f"Ticket created successfully for agent {agent.username}. External ticket number: {request_data.get('external_ticket_number')}")
+
+        except serializers.ValidationError as e:
+            # Re-raise validation errors as-is (they become 400 responses)
+            logger.warning(f"Validation error during ticket creation for agent {agent.username}: {e.detail}. Request data: {request_data}")
+            raise
         except IntegrityError as e:
             logger.error(f"IntegrityError during ticket creation for agent {agent.username}: {str(e)}. Request data: {request_data}")
-            raise serializers.ValidationError("Ticket with this external ticket number already exists.")
-        except ValidationError as e:
-            logger.error(f"ValidationError during ticket creation for agent {agent.username}: {e.message_dict}. Request data: {request_data}")
-            raise serializers.ValidationError(e.message_dict)
+            raise serializers.ValidationError({"external_ticket_number": "Ticket with this external ticket number already exists."})
+        except Exception as e:
+            # Catch any other unexpected errors and return 500
+            logger.error(f"Unexpected error during ticket creation for agent {agent.username}: {str(e)}. Request data: {request_data}", exc_info=True)
+            raise serializers.ValidationError({"error": "An unexpected error occurred while creating the ticket. Please try again."})
 
     @action(detail=True, methods=['post'])
     def play(self, request, pk=None):
@@ -97,7 +104,7 @@ class TicketViewSet(viewsets.ModelViewSet):
             gift = None
 
         return Response({
-            'drawn_numbers': ticket.game.drawn_numbers,
+            'winning_numbers': ticket.winning_numbers,
             'has_won': has_won,
             'gift': gift
         })

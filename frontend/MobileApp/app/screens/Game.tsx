@@ -85,8 +85,8 @@ export default function Game({ navigation }: { navigation: any }) {
     try {
       // Call backend to play the game
       const response = await GameService.playTicket(parseInt(ticketId));
-      const { drawn_numbers, has_won, gift } = response;
-      targets = drawn_numbers;
+      const { winning_numbers, has_won, gift } = response;
+      targets = winning_numbers;
       hasWonLocal = has_won;
       giftLocal = gift;
       setResult(targets);

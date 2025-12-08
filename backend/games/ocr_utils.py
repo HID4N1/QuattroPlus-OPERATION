@@ -10,7 +10,7 @@ def extract_ticket_data(image_path):
     """
     try:
         # Set up credentials
-        credentials_path = os.path.join(os.path.dirname(__file__), '..', 'config', 'quattroplusocr-af638543c99d.json')
+        credentials_path = os.path.join(os.path.dirname(__file__), '..', 'config', 'quattroplusocr-66996ead7293.json')
         credentials = service_account.Credentials.from_service_account_file(credentials_path)
 
         # Initialize Vision client

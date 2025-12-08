@@ -1,5 +1,5 @@
 from .models import Quota, DailyActivePOS
-from cores.constants import TOTAL_CAMPAIGN_WINNERS, GIFT_RANGES, INITIAL_QUOTA_TARGETS, POS_TRAFFIC_MULTIPLIERS, RANGE_PERCENTAGES
+from cores.constants import GIFT_RANGES, RANGE_PERCENTAGES
 from games.models import Winner, Ticket
 from users.models import PointOfSale
 import math
@@ -33,34 +33,26 @@ def get_active_pos_for_day(day):
     """
     return list(DailyActivePOS.objects.filter(day=day).select_related('pos'))
 
-def get_campaign_projection(pos_id=None):
+def get_campaign_projection():
     """
-    Get projected quotas for the entire campaign, optionally per POS.
+    Get projected quotas for the entire campaign.
     """
-    queryset = Quota.objects.all()
-    if pos_id:
-        if pos_id == 'global':
-            queryset = queryset.filter(pos__isnull=True)
-        else:
-            queryset = queryset.filter(pos_id=pos_id)
-    quotas = queryset.order_by('day')
+    quotas = Quota.objects.all().order_by('day')
     projection = []
     for q in quotas:
         projection.append({
-            'day': q.day,
-            'pos': q.pos.name if q.pos else 'Global',
-            'target': q.target_winners,
+            'day': q.day.isoformat(),
+            'target': q.target,
             'target_a': q.target_a,
             'target_b': q.target_b,
             'target_c': q.target_c,
-            'actual': q.actual_winners,
+            'actual': q.actual,
             'actual_a': q.actual_a,
             'actual_b': q.actual_b,
             'actual_c': q.actual_c,
             'status': q.status,
             'unused': q.unused_quotas,
             'carry_forward': q.carry_forward,
-            'is_adjusted': q.is_adjusted,
             'carry_forward_available': q.carry_forward_available
         })
     return projection
@@ -77,8 +69,8 @@ def manual_redistribute(unused_day, target_days, amounts):
 
         for day, amount in zip(target_days, amounts):
             target_quota = Quota.objects.get(day=day)
-            target_quota.target_winners += amount
-            target_quota.is_adjusted = True
+            target_quota.target += amount
+            target_quota.status = 'adjusted'
             target_quota.save()
 
         source_quota.carry_forward_available = False  # Mark as used
@@ -86,80 +78,60 @@ def manual_redistribute(unused_day, target_days, amounts):
     except Quota.DoesNotExist:
         raise ValueError("Invalid day specified.")
 
-def adjust_day_quota(day, new_target, pos_id=None):
+def adjust_day_quota(day, new_target):
     """
-    Manually adjust a day's quota target, optionally per POS, and recalculate ranges.
+    Manually adjust a day's quota target and recalculate ranges.
     """
     new_target = int(new_target)
-    filters = {'day': day}
-    if pos_id:
-        if pos_id == 'global':
-            filters['pos__isnull'] = True
-        else:
-            filters['pos_id'] = pos_id
-    quota = Quota.objects.get(**filters)
-    quota.target_winners = new_target
+    quota = Quota.objects.get(day=day)
+    quota.target = new_target
     quota.target_a = int(new_target * RANGE_PERCENTAGES['A'])
     quota.target_b = int(new_target * RANGE_PERCENTAGES['B'])
     quota.target_c = new_target - quota.target_a - quota.target_b
-    quota.is_adjusted = True
+    quota.status = 'adjusted'
     quota.save()
 
-def get_current_status(pos_id=None):
+def get_current_status():
     """
-    Get real-time quota states, optionally filtered by POS.
+    Get real-time quota states.
     """
-    queryset = Quota.objects.all()
-    if pos_id:
-        if pos_id == 'global':
-            queryset = queryset.filter(pos__isnull=True)
-        else:
-            queryset = queryset.filter(pos_id=pos_id)
-    quotas = queryset.order_by('day')
+    quotas = Quota.objects.all().order_by('day')
     status = []
     for q in quotas:
         q.update_actual_winners()  # Update actuals
         status.append({
             'day': q.day,
-            'pos': q.pos.name if q.pos else 'Global',
-            'target': q.target_winners,
+            'target': q.target,
             'target_a': q.target_a,
             'target_b': q.target_b,
             'target_c': q.target_c,
-            'actual': q.actual_winners,
+            'actual': q.actual,
             'actual_a': q.actual_a,
             'actual_b': q.actual_b,
             'actual_c': q.actual_c,
             'status': q.status,
             'is_active': q.is_active,
             'is_completed': q.is_completed,
-            'is_adjusted': q.is_adjusted,
             'carry_forward_available': q.carry_forward_available
         })
     return status
 
 def ensure_total_winners():
     """
-    Ensure total targets sum to 5,000 by setting to initial targets.
+    Ensure total targets sum to campaign total by distributing evenly across days.
     """
+    from cores.models import CampaignSettings
+    campaign_settings = CampaignSettings.get_active_settings()
+    total_winners = campaign_settings.total_campaign_winners
+
     quotas = Quota.objects.all().order_by('day')
-    for q in quotas:
-        q.target_winners = INITIAL_QUOTA_TARGETS[q.day]
+    num_days = quotas.count()
+    if num_days == 0:
+        return
+
+    base_target = total_winners // num_days
+    remainder = total_winners % num_days
+
+    for i, q in enumerate(quotas):
+        q.target = base_target + (1 if i < remainder else 0)
         q.save()
-    # Verify total
-    total = sum(q.target_winners for q in quotas)
-    if total != TOTAL_CAMPAIGN_WINNERS:
-        # Adjust proportionally
-        diff = TOTAL_CAMPAIGN_WINNERS - total
-        for q in quotas:
-            proportion = q.target_winners / total
-            adjust = round(diff * proportion)
-            q.target_winners += adjust
-            q.save()
-        # Fine-tune
-        current_total = sum(q.target_winners for q in quotas)
-        remaining_diff = TOTAL_CAMPAIGN_WINNERS - current_total
-        if remaining_diff != 0:
-            last_quota = quotas.order_by('-day').first()
-            last_quota.target_winners += remaining_diff
-            last_quota.save()
