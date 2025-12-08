@@ -6,19 +6,7 @@ from users.models import PointOfSale
 import math
 from cores.constants import RANGE_PERCENTAGES
 
-class DailyActivePOS(BaseModel):
-    """
-    Tracks active POS for each day, assigned manually.
-    """
-    day = models.DateField()
-    pos = models.ForeignKey(PointOfSale, on_delete=models.CASCADE)
 
-    class Meta:
-        unique_together = ('day', 'pos')
-        ordering = ['day', 'pos']
-
-    def __str__(self):
-        return f"{self.day} - {self.pos.name}"
 
 class Quota(BaseModel):
     """

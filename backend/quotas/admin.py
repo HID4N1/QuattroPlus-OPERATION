@@ -1,12 +1,6 @@
 from django.contrib import admin
-from .models import Quota, DailyActivePOS
+from .models import Quota
 
-@admin.register(DailyActivePOS)
-class DailyActivePOSAdmin(admin.ModelAdmin):
-    list_display = ('day', 'pos')
-    list_filter = ('day', 'pos')
-    search_fields = ('day', 'pos__name')
-    ordering = ('day', 'pos')
 
 @admin.register(Quota)
 class QuotaAdmin(admin.ModelAdmin):

@@ -1,7 +1,6 @@
-from .models import Quota, DailyActivePOS
+from .models import Quota
 from cores.constants import GIFT_RANGES, RANGE_PERCENTAGES
 from games.models import Winner, Ticket
-from users.models import PointOfSale
 import math
 def calculate_gift_ratios():
     """
@@ -27,11 +26,6 @@ def redistribute_quotas():
     """
     Quota.redistribute_unused_quotas()
 
-def get_active_pos_for_day(day):
-    """
-    Get list of active POS for a given day.
-    """
-    return list(DailyActivePOS.objects.filter(day=day).select_related('pos'))
 
 def get_campaign_projection():
     """
@@ -78,18 +72,7 @@ def manual_redistribute(unused_day, target_days, amounts):
     except Quota.DoesNotExist:
         raise ValueError("Invalid day specified.")
 
-def adjust_day_quota(day, new_target):
-    """
-    Manually adjust a day's quota target and recalculate ranges.
-    """
-    new_target = int(new_target)
-    quota = Quota.objects.get(day=day)
-    quota.target = new_target
-    quota.target_a = int(new_target * RANGE_PERCENTAGES['A'])
-    quota.target_b = int(new_target * RANGE_PERCENTAGES['B'])
-    quota.target_c = new_target - quota.target_a - quota.target_b
-    quota.status = 'adjusted'
-    quota.save()
+
 
 def get_current_status():
     """
@@ -135,3 +118,18 @@ def ensure_total_winners():
     for i, q in enumerate(quotas):
         q.target = base_target + (1 if i < remainder else 0)
         q.save()
+
+def adjust_day_quota(day, new_target):
+    """
+    Adjust the target for a given day.
+    """
+    try:
+        if isinstance(day, int):
+            quota = Quota.objects.get(day=day)
+        else:
+            quota = Quota.objects.get(day=day)
+        quota.target = new_target
+        quota.status = 'adjusted'
+        quota.save()
+    except Quota.DoesNotExist:
+        raise ValueError("Quota not found")

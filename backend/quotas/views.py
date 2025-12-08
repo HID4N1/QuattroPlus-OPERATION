@@ -2,12 +2,10 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.contrib.auth.decorators import permission_required
-from django.utils.decorators import method_decorator
-from .models import Quota, DailyActivePOS
-from users.permessions import IsAdminOrSupervisor  # Assuming this exists
+from .models import Quota
+from users.permessions import IsAdminOrSupervisor, IsAdminOrAgent
 from django.utils import timezone
-from .utils import get_current_status, redistribute_quotas, get_campaign_projection, adjust_day_quota, get_active_pos_for_day
+from .utils import get_current_status, redistribute_quotas, get_campaign_projection
 
 class QuotaViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated, IsAdminOrSupervisor]
@@ -18,6 +16,7 @@ class QuotaViewSet(viewsets.ViewSet):
         quotas = Quota.objects.all().order_by('day')
         data = []
         for quota in quotas:
+            quota.update_actual_winners()  # Sync actual winners with DB
             data.append({
                 'id': quota.id,
                 'day': quota.day.isoformat(),
@@ -35,7 +34,7 @@ class QuotaViewSet(viewsets.ViewSet):
             })
         return Response(data)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated, IsAdminOrAgent])
     def create_quota(self, request):
         """POST /api/quotas/create-quota/ - Create a new quota"""
         day = request.data.get('day')
@@ -105,35 +104,7 @@ class QuotaViewSet(viewsets.ViewSet):
 
         return Response({'message': 'Carry forward completed'})
 
-    @action(detail=False, methods=['get'], url_path='active-pos/(?P<day>\d{4}-\d{2}-\d{2})')
-    def get_active_pos(self, request, day=None):
-        """GET /api/quotas/active-pos/{day}/ - Get active POS for a day"""
-        try:
-            from datetime import datetime
-            day_date = datetime.strptime(day, '%Y-%m-%d').date()
-            active_pos = DailyActivePOS.objects.filter(day=day_date).select_related('pos')
-            data = [{'id': ap.pos.id, 'name': ap.pos.name} for ap in active_pos]
-            return Response(data)
-        except ValueError:
-            return Response({'error': 'Invalid day'}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['post'], url_path='active-pos/(?P<day>\d{4}-\d{2}-\d{2})')
-    def set_active_pos(self, request, day=None):
-        """POST /api/quotas/active-pos/{day}/ - Set active POS for a day (expects list of pos_ids)"""
-        try:
-            from datetime import datetime
-            day_date = datetime.strptime(day, '%Y-%m-%d').date()
-            pos_ids = request.data.get('pos_ids', [])
-            if not isinstance(pos_ids, list):
-                return Response({'error': 'pos_ids must be a list'}, status=status.HTTP_400_BAD_REQUEST)
-            # Clear existing
-            DailyActivePOS.objects.filter(day=day_date).delete()
-            # Add new
-            for pos_id in pos_ids:
-                DailyActivePOS.objects.create(day=day_date, pos_id=pos_id)
-            return Response({'message': f'Active POS set for day {day}'})
-        except (ValueError, Exception) as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=['get'])
     def current_status(self, request):
@@ -154,21 +125,7 @@ class QuotaViewSet(viewsets.ViewSet):
         data = get_campaign_projection(pos_id=pos_id)
         return Response(data)
 
-    @action(detail=False, methods=['patch'], url_path='day/(?P<day>\d{4}-\d{2}-\d{2})/adjust')
-    def adjust(self, request, day=None):
-        """PATCH /api/quotas/day/{day}/adjust/ - Adjust quota for a day"""
-        try:
-            from datetime import datetime
-            day_date = datetime.strptime(day, '%Y-%m-%d').date()
-            new_target = request.data.get('target')
-            if new_target is None:
-                return Response({'error': 'target is required'}, status=status.HTTP_400_BAD_REQUEST)
-            adjust_day_quota(day_date, new_target)
-            return Response({'message': f'Quota for day {day} adjusted'})
-        except ValueError as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        except Quota.DoesNotExist:
-            return Response({'error': 'Quota not found'}, status=status.HTTP_404_NOT_FOUND)
+
 
     @action(detail=False, methods=['post'])
     def auto_redistribute(self, request):
@@ -176,14 +133,4 @@ class QuotaViewSet(viewsets.ViewSet):
         redistribute_quotas()
         return Response({'message': 'Auto redistribution completed'})
 
-    @action(detail=False, methods=['get'], url_path='day/(?P<day>\d{4}-\d{2}-\d{2})/distribution')
-    def distribution(self, request, day=None):
-        """GET /api/quotas/day/{day}/distribution/ - Get distribution for a day"""
-        try:
-            from datetime import datetime
-            day_date = datetime.strptime(day, '%Y-%m-%d').date()
-            active_pos = get_active_pos_for_day(day_date)
-            data = [{'id': ap.pos.id, 'name': ap.pos.name} for ap in active_pos]
-            return Response(data)
-        except ValueError:
-            return Response({'error': 'Invalid day'}, status=status.HTTP_400_BAD_REQUEST)
+
