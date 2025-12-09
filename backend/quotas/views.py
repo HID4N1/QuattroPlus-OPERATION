@@ -104,8 +104,6 @@ class QuotaViewSet(viewsets.ViewSet):
 
         return Response({'message': 'Carry forward completed'})
 
-
-
     @action(detail=False, methods=['get'])
     def current_status(self, request):
         """GET /api/quotas/current-status/ - Get current quota status"""
@@ -125,12 +123,11 @@ class QuotaViewSet(viewsets.ViewSet):
         data = get_campaign_projection(pos_id=pos_id)
         return Response(data)
 
-
-
     @action(detail=False, methods=['post'])
     def auto_redistribute(self, request):
         """POST /api/quotas/auto-redistribute/ - Auto redistribute quotas"""
         redistribute_quotas()
         return Response({'message': 'Auto redistribution completed'})
+
 
 

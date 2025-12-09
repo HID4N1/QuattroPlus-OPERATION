@@ -117,16 +117,7 @@ class QuotaService {
         }
     }
 
-    async adjustQuota(day, newTarget) {
-        try {
-            const data = { target: newTarget };
-            const response = await this.client.patch(`day/${day}/adjust/`, data);
-            return response.data;
-        } catch (error) {
-            console.error('Error adjusting quota:', error);
-            throw error;
-        }
-    }
+
 
     async autoRedistribute() {
         try {
@@ -149,27 +140,7 @@ class QuotaService {
         }
     }
 
-    async getActivePos(day) {
-        try {
-            const dayStr = day instanceof Date ? day.toISOString().split('T')[0] : day;
-            const response = await this.client.get(`active-pos/${dayStr}/`);
-            return response.data;
-        } catch (error) {
-            console.error('Error fetching active POS:', error);
-            throw error;
-        }
-    }
 
-    async setActivePos(day, posIds) {
-        try {
-            const dayStr = day instanceof Date ? day.toISOString().split('T')[0] : day;
-            const response = await this.client.post(`active-pos/${dayStr}/`, { pos_ids: posIds });
-            return response.data;
-        } catch (error) {
-            console.error('Error setting active POS:', error);
-            throw error;
-        }
-    }
 }
 
 const quotaService = new QuotaService();

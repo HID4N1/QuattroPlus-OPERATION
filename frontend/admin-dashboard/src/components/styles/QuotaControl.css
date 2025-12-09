@@ -1,217 +1,272 @@
+/* --------------------------------------
+   CARD WRAPPER
+-------------------------------------- */
 .quota-control-card {
   background: #ffffff;
   border-radius: 0.75rem;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08);
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: box-shadow 0.25s ease, transform 0.15s ease;
 }
 
 .quota-control-card:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
 }
 
+/* --------------------------------------
+   HEADER + ACTION BUTTONS
+-------------------------------------- */
 .quota-control-header {
-  padding: 1.5rem 1.5rem 1rem 1.5rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid #f1f5f9;
-  background: #f8fafc;
+  background: linear-gradient(180deg, #fafafa, #f3f4f6);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .quota-control-header h3 {
-  font-family: 'Inter', sans-serif;
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #0f172a;
-  margin: 0 0 0.25rem 0;
-}
-
-.quota-control-header p {
-  font-family: 'Inter', sans-serif;
-  font-size: 0.875rem;
-  color: #64748b;
   margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: -0.01em;
 }
 
+.quota-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* --------------------------------------
+   BUTTON STYLES
+-------------------------------------- */
+.quota-actions button,
+.btn-save,
+.btn-cancel,
+.btn-edit {
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+}
+
+/* Blue primary */
+.btn-add,
+.btn-redistribute,
+.btn-projection {
+  background: #3b82f6;
+  color: white;
+}
+.btn-add:hover,
+.btn-redistribute:hover,
+.btn-projection:hover {
+  background: #2563eb;
+}
+
+/* Amber for adjustments */
+.btn-carry {
+  background: #f59e0b;
+  color: white;
+}
+.btn-carry:hover {
+  background: #d97706;
+}
+
+/* Green automation */
+.btn-auto-redistribute {
+  background: #10b981;
+  color: white;
+}
+.btn-auto-redistribute:hover {
+  background: #059669;
+}
+
+/* Save / Cancel */
+.btn-save {
+  background: #10b981;
+  color: white;
+}
+.btn-save:hover {
+  background: #059669;
+}
+
+.btn-cancel {
+  background: #e5e7eb;
+  color: #374151;
+}
+.btn-cancel:hover {
+  background: #d1d5db;
+}
+
+/* Edit */
+.btn-edit {
+  background: #3b82f6;
+  color: white;
+}
+.btn-edit:hover {
+  background: #2563eb;
+}
+
+/* --------------------------------------
+   LOADING + ERROR SECTIONS
+-------------------------------------- */
 .quota-loading,
 .quota-error {
   padding: 2rem;
   text-align: center;
   color: #64748b;
+  font-size: 0.9rem;
 }
 
+/* Loader */
 .loading-spinner {
   width: 2rem;
   height: 2rem;
-  border: 2px solid #e2e8f0;
-  border-top: 2px solid #3b82f6;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 1rem auto;
+  border: 3px solid #e5e7eb;
+  border-top-color: #3b82f6;
+  border-radius: 999px;
+  animation: spin 0.9s linear infinite;
+  margin: 0 auto 1rem;
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  to { transform: rotate(360deg); }
 }
 
-.quota-days-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  padding: 1.5rem;
+/* --------------------------------------
+   ADD FORM STYLING
+-------------------------------------- */
+.add-form {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-.quota-day-item {
-  background: #ffffff;
+.add-form input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
   border-radius: 0.5rem;
-  padding: 1rem;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  font-size: 0.85rem;
 }
 
-.quota-day-item:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
-  border-color: #cbd5e1;
+.add-form h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: #1e293b;
 }
 
-.quota-day-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-}
-
-.day-number {
-  font-family: 'Inter', sans-serif;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-
-
-.quota-progress-container {
-  margin-bottom: 0.5rem;
-}
-
-.quota-progress-bar {
+/* --------------------------------------
+   TABLE STYLING
+-------------------------------------- */
+.quota-table-container {
   width: 100%;
-  height: 8px;
-  background: #e2e8f0;
-  border-radius: 4px;
-  overflow: hidden;
-  margin-bottom: 0.5rem;
+  overflow-x: auto;
 }
 
-.quota-progress-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.3s ease;
+.quota-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
 }
 
-.quota-progress-text {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.actual-winners {
+.quota-table th {
+  background: #f8fafc;
+  padding: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #0f172a;
+  color: #475569;
+  white-space: nowrap;
 }
 
-.target-winners {
-  color: #64748b;
+.quota-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.83rem;
+  color: #334155;
 }
 
-.progress-percentage {
-  font-weight: 500;
-  color: #3b82f6;
+.quota-table tr:hover td {
+  background: #f9fafb;
 }
 
-.quota-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+/* Inputs inside table */
+.quota-table input,
+.quota-table select {
+  width: 100px;
+  padding: 0.35rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.4rem;
+  font-size: 0.8rem;
 }
 
-.status-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+/* --------------------------------------
+   PROJECTION TABLE (matches your JSX classes)
+-------------------------------------- */
+.projection-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.status-text {
-  font-family: 'Inter', sans-serif;
-  font-size: 0.75rem;
-  color: #64748b;
-  text-transform: capitalize;
+.projection-table th {
+  background: #f9fafb;
+  padding: 0.6rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #475569;
 }
 
+.projection-table td {
+  padding: 0.6rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.projection-table tr:hover {
+  background: #f8fafc;
+}
+
+/* --------------------------------------
+   RESPONSIVE
+-------------------------------------- */
 @media (max-width: 768px) {
   .quota-control-header {
-    padding: 1.25rem 1.25rem 0.875rem 1.25rem;
+    padding: 1rem;
   }
 
-  .quota-control-header h3 {
-    font-size: 1rem;
+  .quota-actions {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .quota-control-header p {
-    font-size: 0.8125rem;
+  .quota-table {
+    font-size: 0.78rem;
   }
 
-  .quota-day-item {
-    padding: 0.875rem 1.25rem;
-  }
-
-  .quota-day-header {
-    margin-bottom: 0.625rem;
-  }
-
-  .day-number {
-    font-size: 0.8125rem;
-  }
-
-
-
-  .quota-progress-text {
-    font-size: 0.6875rem;
-  }
-
-  .status-text {
-    font-size: 0.6875rem;
+  .quota-table input {
+    width: 80px;
   }
 }
 
 @media (max-width: 480px) {
   .quota-control-card {
-    border-radius: 0.5rem;
+    border-radius: 0.6rem;
   }
 
-  .quota-control-header {
-    padding: 1rem 1rem 0.75rem 1rem;
-  }
-
-  .quota-control-header h3 {
-    font-size: 0.9375rem;
-  }
-
-  .quota-day-item {
-    padding: 0.75rem 1rem;
-  }
-
-  .quota-progress-bar {
-    height: 6px;
-  }
-
-  .quota-progress-text {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.25rem;
+  .quota-table-container {
+    overflow-x: scroll;
   }
 }

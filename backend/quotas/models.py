@@ -12,15 +12,15 @@ class Quota(BaseModel):
     """
     Model representing daily quota for winners.
     """
-    day = models.DateField()  # Specific date for the quota
-    target = models.IntegerField(default=0, null=True)  # Total target winners
-    target_a = models.IntegerField(default=0, null=True)  # Target for range A (50+)
-    target_b = models.IntegerField(default=0, null=True)  # Target for range B (10-50)
-    target_c = models.IntegerField(default=0, null=True)  # Target for range C (5-10)
-    actual = models.PositiveIntegerField(default=0, null=True)  # Total actual winners
-    actual_a = models.PositiveIntegerField(default=0, null=True)  # Actual winners in range A
-    actual_b = models.PositiveIntegerField(default=0, null=True)  # Actual winners in range B
-    actual_c = models.PositiveIntegerField(default=0, null=True)  # Actual winners in range C
+    day = models.DateField()  
+    target = models.IntegerField(default=0, null=True)  
+    target_a = models.IntegerField(default=0, null=True)  
+    target_b = models.IntegerField(default=0, null=True)  
+    target_c = models.IntegerField(default=0, null=True)  
+    actual = models.PositiveIntegerField(default=0, null=True)  
+    actual_a = models.PositiveIntegerField(default=0, null=True)  
+    actual_b = models.PositiveIntegerField(default=0, null=True)  
+    actual_c = models.PositiveIntegerField(default=0, null=True)  
     status = models.CharField(
         max_length=20,
         choices=[
@@ -80,6 +80,32 @@ class Quota(BaseModel):
         """
         today = timezone.now().date()
         Quota.objects.filter(day__lt=today, status='active').update(status='closed')
+
+    @staticmethod
+    def update_statuses():
+        """
+        Update statuses of quotas.
+        """
+        today = timezone.now().date()
+        Quota.objects.filter(day__lt=today, status='active').update(status='closed')
+
+    @staticmethod
+    def redistribute_unused_quotas():
+        """
+        Redistribute unused quotas to future days.
+        """
+        today = timezone.now().date()
+        unfinished_quotas = Quota.objects.filter(day__lt=today, status='active', carry_forward_available=True)
+
+        for quota in unfinished_quotas:
+            unused = quota.unused_quotas
+            if unused > 0:
+                # Find next day quota
+                next_day = quota.day + timezone.timedelta(days=1)
+                next_quota = Quota.objects.filter(day=next_day).first()
+                if next_quota:
+                    next_quota.target += unused
+                    next_quota.save()
 
     def __str__(self):
         return f"{self.day}: Target {self.target}, Actual {self.actual}, Status {self.status}"

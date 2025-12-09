@@ -43,7 +43,19 @@ class Game(BaseModel):
                 'target_c': 16
             })[0]
 
-        if quota.actual >= quota.target:
+        # Determine potential gift range based on stake
+        stake = self.ticket.stake
+        if stake >= GIFT_RANGES['A']['min']:
+            potential_gift_range = 'A'
+        elif stake >= GIFT_RANGES['B']['min']:
+            potential_gift_range = 'B'
+        else:
+            potential_gift_range = 'C'
+
+        # Check if the potential range's target is hit
+        range_actual = getattr(quota, f'actual_{potential_gift_range.lower()}')
+        range_target = getattr(quota, f'target_{potential_gift_range.lower()}')
+        if range_actual >= range_target:
             # Target winners hit, draw numbers that do not match the ticket's numbers
             if is_quatro_plus:
                 # Quatro Plus: avoid set intersection >= min_matches
@@ -103,18 +115,32 @@ class Game(BaseModel):
                 gift_range = 'B'
             else:
                 gift_range = 'C'
-            if Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
-                # Create winner
-                Winner.objects.create(ticket=self.ticket, matches_count=matches)
-                quota.actual += 1
-                if gift_range == 'A':
-                    quota.actual_a += 1
-                elif gift_range == 'B':
-                    quota.actual_b += 1
-                elif gift_range == 'C':
-                    quota.actual_c += 1
-                quota.save()
-            # Else, no gift available, no winner created
+
+            # Check if this range's target is already hit
+            range_actual = getattr(quota, f'actual_{gift_range.lower()}')
+            range_target = getattr(quota, f'target_{gift_range.lower()}')
+            if range_actual >= range_target:
+                won = False  # Prevent win if target hit
+            else:
+                if Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
+                    # Create winner
+                    Winner.objects.create(ticket=self.ticket, matches_count=matches)
+                    quota.actual += 1
+                    if gift_range == 'A':
+                        quota.actual_a += 1
+                    elif gift_range == 'B':
+                        quota.actual_b += 1
+                    elif gift_range == 'C':
+                        quota.actual_c += 1
+
+                    # Check if all range targets are now hit
+                    if (quota.actual_a >= quota.target_a and
+                        quota.actual_b >= quota.target_b and
+                        quota.actual_c >= quota.target_c):
+                        quota.status = 'completed'
+
+                    quota.save()
+                # Else, no gift available, no winner created
 
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"

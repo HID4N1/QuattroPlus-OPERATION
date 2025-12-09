@@ -12,17 +12,12 @@ const QuotaControl = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [addForm, setAddForm] = useState({
     day: '',
-    pos_id: '',
     target: 0,
     target_a: 0,
     target_b: 0,
     target_c: 0
   });
-  const [selectedDay, setSelectedDay] = useState('');
-  const [newTarget, setNewTarget] = useState(0);
   const [projectionData, setProjectionData] = useState([]);
-  const [activePos, setActivePos] = useState([]);
-  const [selectedPosIds, setSelectedPosIds] = useState([]);
 
   useEffect(() => {
     fetchQuotaData();
@@ -133,36 +128,7 @@ const QuotaControl = () => {
     }
   };
 
-  const handleAdjustQuota = async () => {
-    try {
-      await QuotaService.adjustQuota(selectedDay, newTarget);
-      fetchQuotaData();
-      setError(null);
-    } catch (err) {
-      setError('Failed to adjust quota');
-      console.error('Error adjusting quota:', err);
-    }
-  };
 
-  const fetchActivePos = async (day) => {
-    try {
-      const data = await QuotaService.getActivePos(day);
-      setActivePos(data);
-    } catch (err) {
-      console.error('Error fetching active POS:', err);
-    }
-  };
-
-  const handleSetActivePos = async (day) => {
-    try {
-      await QuotaService.setActivePos(day, selectedPosIds);
-      fetchActivePos(day);
-      setError(null);
-    } catch (err) {
-      setError('Failed to set active POS');
-      console.error('Error setting active POS:', err);
-    }
-  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -230,12 +196,6 @@ const QuotaControl = () => {
           />
           <input
             type="number"
-            value={addForm.pos_id}
-            onChange={(e) => setAddForm({ ...addForm, pos_id: e.target.value })}
-            placeholder="POS ID (optional)"
-          />
-          <input
-            type="number"
             value={addForm.target}
             onChange={(e) => setAddForm({ ...addForm, target: parseInt(e.target.value) })}
             placeholder="Target"
@@ -263,23 +223,6 @@ const QuotaControl = () => {
         </div>
       )}
 
-      {/* Adjust Quota Section */}
-      <div className="adjust-form">
-        <h4>Adjust Quota</h4>
-        <input
-          type="number"
-          value={selectedDay}
-          onChange={(e) => setSelectedDay(e.target.value)}
-          placeholder="Day"
-        />
-        <input
-          type="number"
-          value={newTarget}
-          onChange={(e) => setNewTarget(parseInt(e.target.value))}
-          placeholder="New Target"
-        />
-        <button onClick={handleAdjustQuota} className="btn-save">Adjust</button>
-      </div>
 
       {/* Projection Data */}
       {projectionData.length > 0 && (
@@ -310,36 +253,7 @@ const QuotaControl = () => {
         </div>
       )}
 
-      {/* Active POS Management */}
-      <div className="active-pos-section">
-        <h4>Active POS Management</h4>
-        <input
-          type="number"
-          value={selectedDay}
-          onChange={(e) => {
-            setSelectedDay(e.target.value);
-            if (e.target.value) fetchActivePos(e.target.value);
-          }}
-          placeholder="Day"
-        />
-        {activePos.length > 0 && (
-          <div>
-            <h5>Current Active POS for Day {selectedDay}</h5>
-            <ul>
-              {activePos.map((pos) => (
-                <li key={pos.id}>{pos.name}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <input
-          type="text"
-          value={selectedPosIds.join(',')}
-          onChange={(e) => setSelectedPosIds(e.target.value.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id)))}
-          placeholder="POS IDs (comma separated)"
-        />
-        <button onClick={() => handleSetActivePos(selectedDay)} className="btn-save">Set Active POS</button>
-      </div>
+
 
       <div className="quota-table-container">
         <table className="quota-table">

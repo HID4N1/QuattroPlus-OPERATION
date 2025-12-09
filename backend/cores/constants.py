@@ -25,16 +25,10 @@ AGENT_LIMITS = {
     'daily_ticket_capacity': 1500,
 }
 
-# Campaign constants
-TOTAL_CAMPAIGN_WINNERS = 5000
-
-# Keep for backward compatibility
 INITIAL_QUOTA_TARGETS = {
     1: 709, 2: 652, 3: 600, 4: 552, 5: 508, 6: 467, 7: 429, 8: 394, 9: 362, 10: 333,
     11: 306, 12: 282, 13: 259, 14: 238
 }
 
-
-
-
-
+# POS traffic multipliers for quota adjustments
+POS_TRAFFIC_MULTIPLIERS = {}

@@ -1,7 +1,9 @@
 from .models import Quota
 from cores.constants import GIFT_RANGES, RANGE_PERCENTAGES
-from games.models import Winner, Ticket
+from games.models import Winner, Ticket, Gift
+from django.db.models import Sum
 import math
+
 def calculate_gift_ratios():
     """
     Calculate current gift range ratios from winners.
@@ -72,8 +74,6 @@ def manual_redistribute(unused_day, target_days, amounts):
     except Quota.DoesNotExist:
         raise ValueError("Invalid day specified.")
 
-
-
 def get_current_status():
     """
     Get real-time quota states.
@@ -102,10 +102,9 @@ def get_current_status():
 def ensure_total_winners():
     """
     Ensure total targets sum to campaign total by distributing evenly across days.
+    The total campaign winners is the sum of all gift stock quantities.
     """
-    from cores.models import CampaignSettings
-    campaign_settings = CampaignSettings.get_active_settings()
-    total_winners = campaign_settings.total_campaign_winners
+    total_winners = Gift.objects.aggregate(total=models.Sum('stock_quantity'))['total'] or 0
 
     quotas = Quota.objects.all().order_by('day')
     num_days = quotas.count()
