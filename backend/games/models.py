@@ -22,6 +22,7 @@ class Game(BaseModel):
         """
         import random
         from quotas.models import Quota
+        from quotas.services.pos_limits import check_pos_capacity
         from django.utils import timezone
 
         # Determine game mode
@@ -122,25 +123,66 @@ class Game(BaseModel):
             if range_actual >= range_target:
                 won = False  # Prevent win if target hit
             else:
-                if Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
-                    # Create winner
-                    Winner.objects.create(ticket=self.ticket, matches_count=matches)
-                    quota.actual += 1
-                    if gift_range == 'A':
-                        quota.actual_a += 1
-                    elif gift_range == 'B':
-                        quota.actual_b += 1
-                    elif gift_range == 'C':
-                        quota.actual_c += 1
+                # Check POS capacity for this range
+                pos_id = self.ticket.pos_id if self.ticket.pos else None
+                if pos_id and not check_pos_capacity(today, pos_id, gift_range, quota):
+                    # POS capacity exceeded, force losing draw
+                    won = False
+                    # Redraw numbers to ensure loss
+                    if is_quatro_plus:
+                        # Avoid set intersection >= min_matches
+                        ticket_numbers = set(self.ticket.numbers)
+                        available_numbers = [num for num in GAME_RULES['number_pool'] if num not in ticket_numbers]
+                        if len(available_numbers) >= GAME_RULES['draw_count']:
+                            self.drawn_numbers = random.sample(available_numbers, GAME_RULES['draw_count'])
+                        else:
+                            attempts = 0
+                            while attempts < 100:
+                                candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+                                if len(set(candidate) & ticket_numbers) < min_matches:
+                                    self.drawn_numbers = candidate
+                                    break
+                                attempts += 1
+                            else:
+                                # Fallback
+                                self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+                    else:
+                        # Avoid exact match
+                        attempts = 0
+                        while attempts < 100:
+                            candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+                            if candidate != self.ticket.numbers:
+                                self.drawn_numbers = candidate
+                                break
+                            attempts += 1
+                        else:
+                            # Fallback
+                            self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
 
-                    # Check if all range targets are now hit
-                    if (quota.actual_a >= quota.target_a and
-                        quota.actual_b >= quota.target_b and
-                        quota.actual_c >= quota.target_c):
-                        quota.status = 'completed'
+                    # Update winning_numbers for the ticket
+                    self.ticket.winning_numbers = self.drawn_numbers
+                    self.ticket.save()
+                    self.save()
+                else:
+                    if Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
+                        # Create winner
+                        Winner.objects.create(ticket=self.ticket, matches_count=matches)
+                        quota.actual += 1
+                        if gift_range == 'A':
+                            quota.actual_a += 1
+                        elif gift_range == 'B':
+                            quota.actual_b += 1
+                        elif gift_range == 'C':
+                            quota.actual_c += 1
 
-                    quota.save()
-                # Else, no gift available, no winner created
+                        # Check if all range targets are now hit
+                        if (quota.actual_a >= quota.target_a and
+                            quota.actual_b >= quota.target_b and
+                            quota.actual_c >= quota.target_c):
+                            quota.status = 'completed'
+
+                        quota.save()
+                    # Else, no gift available, no winner created
 
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"

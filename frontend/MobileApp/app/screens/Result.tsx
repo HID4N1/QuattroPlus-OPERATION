@@ -60,9 +60,7 @@ export default function Result() {
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
       <LinearGradient colors={["#003366", "#000000"]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.container}>
         {isWinner && <WinningAnimation />}
-        {/* <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>← Retour</Text>
-        </TouchableOpacity> */}
+
         <View style={styles.panel}>
           <Text style={styles.title}>🎰 Résultats du Tirage</Text>
 

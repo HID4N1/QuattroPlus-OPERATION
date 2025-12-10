@@ -5,7 +5,27 @@ from cores.models import BaseModel
 from users.models import PointOfSale
 import math
 from cores.constants import RANGE_PERCENTAGES
+from users.models import PointOfSale
 
+
+class PosLimit(BaseModel):
+    """
+    Model for configurable POS-level winner limits per day.
+    If not set, system uses proportional distribution.
+    """
+    day = models.DateField()
+    pos = models.ForeignKey(PointOfSale, on_delete=models.CASCADE)
+    max_winners_a = models.PositiveIntegerField(default=0, help_text="Maximum A-range winners for this POS")
+    max_winners_b = models.PositiveIntegerField(default=0, help_text="Maximum B-range winners for this POS")
+    max_winners_c = models.PositiveIntegerField(default=0, help_text="Maximum C-range winners for this POS")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ('day', 'pos')
+        ordering = ['day', 'pos__name']
+
+    def __str__(self):
+        return f"{self.pos.name} - {self.day}: A:{self.max_winners_a} B:{self.max_winners_b} C:{self.max_winners_c}"
 
 
 class Quota(BaseModel):
@@ -38,13 +58,20 @@ class Quota(BaseModel):
         ordering = ['day']
         unique_together = ('day',)  # Ensure unique per day
 
+
     def clean(self):
         # No specific validation for date range - can be any valid date
         pass
 
     def save(self, *args, **kwargs):
         self.full_clean()
+        is_new = not self.pk  # Check if this is a new instance
         super().save(*args, **kwargs)
+        
+        # Automatically create/update POS limits when quota is saved
+        # Import here to avoid circular imports
+        from .services.quota_pos_limits import create_or_update_pos_limits_for_quota
+        create_or_update_pos_limits_for_quota(self)
 
     @property
     def is_active(self):

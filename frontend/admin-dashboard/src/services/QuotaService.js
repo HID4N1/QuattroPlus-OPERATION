@@ -1,13 +1,18 @@
+
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:8000/api/quotas/';
+
+const API_BASE_URL = (process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000/api');
+const API_TIMEOUT = parseInt(process.env.REACT_APP_API_TIMEOUT) || 30000;
 
 class QuotaService {
     constructor() {
         this.client = axios.create({
-            baseURL: API_BASE_URL,
+            baseURL: API_BASE_URL + '/quotas/',
+            timeout: API_TIMEOUT,
             headers: {
                 'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
             },
         });
 
@@ -117,8 +122,6 @@ class QuotaService {
         }
     }
 
-
-
     async autoRedistribute() {
         try {
             const response = await this.client.post('auto-redistribute/');
@@ -140,7 +143,88 @@ class QuotaService {
         }
     }
 
+    // POS Limits methods
+    async getPosLimits(day) {
+        try {
+            const response = await this.client.get('pos-limits/', { params: { day } });
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching POS limits:', error);
+            throw error;
+        }
+    }
 
+    async createPosLimit(limitData) {
+        try {
+            const response = await this.client.post('pos-limits-create/', limitData);
+            return response.data;
+        } catch (error) {
+            console.error('Error creating POS limit:', error);
+            throw error;
+        }
+    }
+
+    async updatePosLimit(limitId, limitData) {
+        try {
+            const response = await this.client.put(`pos-limits/${limitId}/`, limitData);
+            return response.data;
+        } catch (error) {
+            console.error('Error updating POS limit:', error);
+            throw error;
+        }
+    }
+
+    async deletePosLimit(limitId) {
+        try {
+            const response = await this.client.delete(`pos-limits/${limitId}/`);
+            return response.data;
+        } catch (error) {
+            console.error('Error deleting POS limit:', error);
+            throw error;
+        }
+    }
+
+    async getPosCalculatedLimits(day) {
+        try {
+            const response = await this.client.get('pos-calculated-limits/', { params: { day } });
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching calculated limits:', error);
+            throw error;
+        }
+    }
+
+    async getPosCurrentWinners(day, posId) {
+        try {
+            const response = await this.client.get('pos-current-winners/', { 
+                params: { day, pos: posId } 
+            });
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching current winners:', error);
+            throw error;
+        }
+    }
+
+    async syncPosLimits() {
+        try {
+            const response = await this.client.post('sync-pos-limits/');
+            return response.data;
+        } catch (error) {
+            console.error('Error syncing POS limits:', error);
+            throw error;
+        }
+    }
+
+    async redistributeDayLimits(day) {
+        try {
+            const response = await this.client.post('redistribute-day-limits/', { day });
+            return response.data;
+        } catch (error) {
+            console.error('Error redistributing day limits:', error);
+            throw error;
+        }
+    }
 }
 
 const quotaService = new QuotaService();

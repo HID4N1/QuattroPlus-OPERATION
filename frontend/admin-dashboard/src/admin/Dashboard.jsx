@@ -10,6 +10,7 @@ import AgentList from '../components/AgentList';
 import SupervisorList from '../components/SupervisorList';
 import POSList from '../components/POSList';
 import QuotaControl from '../components/QuotaControl';
+import POSLimitsManager from '../components/POSLimitsManager';
 import Header from '../components/Header';
 import '../styles/Dashboard.css';
 
@@ -22,7 +23,6 @@ const Dashboard = () => {
     totalPlays: [],
     giftClaims: [],
     giftStockLevels: [],
-    giftStockHistory: [],
     giftStatistics: [],
   });
   const [loading, setLoading] = useState(true);
@@ -111,6 +111,7 @@ const Dashboard = () => {
             <section className="quota-section">
               <div className="quota-card">
                 <QuotaControl />
+                <POSLimitsManager />
               </div>
             </section>
 

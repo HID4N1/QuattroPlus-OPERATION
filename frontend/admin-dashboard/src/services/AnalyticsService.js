@@ -1,13 +1,18 @@
+
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:8000/api/analytics/'; 
+
+const API_BASE_URL = (process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000/api');
+const API_TIMEOUT = parseInt(process.env.REACT_APP_API_TIMEOUT) || 30000;
 
 class AnalyticsService {
     constructor() {
         this.client = axios.create({
-            baseURL: API_BASE_URL,
+            baseURL: API_BASE_URL + '/analytics/',
+            timeout: API_TIMEOUT,
             headers: {
                 'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
             },
         });
 

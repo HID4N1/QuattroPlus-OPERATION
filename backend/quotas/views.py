@@ -2,10 +2,18 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .models import Quota
+from .models import Quota, PosLimit
 from users.permessions import IsAdminOrSupervisor, IsAdminOrAgent
 from django.utils import timezone
+
 from .utils import get_current_status, redistribute_quotas, get_campaign_projection
+from .services.pos_limits import get_pos_winner_limits, get_pos_current_winners
+from .services.quota_pos_limits import (
+    create_or_update_pos_limits_for_quota,
+    redistribute_pos_limits_for_day,
+    cleanup_orphaned_pos_limits,
+    sync_pos_limits_for_all_quotas
+)
 
 class QuotaViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated, IsAdminOrSupervisor]
@@ -17,9 +25,10 @@ class QuotaViewSet(viewsets.ViewSet):
         data = []
         for quota in quotas:
             quota.update_actual_winners()  # Sync actual winners with DB
+
             data.append({
                 'id': quota.id,
-                'day': quota.day.isoformat(),
+                'day': quota.day.strftime('%Y-%m-%d'),
                 'target': quota.target,
                 'target_a': quota.target_a,
                 'target_b': quota.target_b,
@@ -128,6 +137,160 @@ class QuotaViewSet(viewsets.ViewSet):
         """POST /api/quotas/auto-redistribute/ - Auto redistribute quotas"""
         redistribute_quotas()
         return Response({'message': 'Auto redistribution completed'})
+
+
+
+
+    @action(detail=False, methods=['get'], url_path='pos-limits')
+    def pos_limits_list(self, request):
+        """GET /api/quotas/pos-limits/ - List POS limits for a specific day"""
+        day = request.query_params.get('day')
+        if not day:
+            return Response({'error': 'day parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        pos_limits = PosLimit.objects.filter(day=day, is_active=True)
+        data = []
+        for limit in pos_limits:
+
+            data.append({
+                'id': limit.id,
+                'day': limit.day.strftime('%Y-%m-%d'),
+                'pos': limit.pos.id,
+                'pos_name': limit.pos.name,
+                'max_winners_a': limit.max_winners_a,
+                'max_winners_b': limit.max_winners_b,
+                'max_winners_c': limit.max_winners_c,
+                'is_active': limit.is_active
+            })
+        return Response(data)
+
+
+    @action(detail=False, methods=['post'], url_path='pos-limits-create')
+    def create_pos_limit(self, request):
+        """POST /api/quotas/pos-limits/ - Create a new POS limit"""
+        day = request.data.get('day')
+        pos_id = request.data.get('pos')
+        max_winners_a = request.data.get('max_winners_a', 0)
+        max_winners_b = request.data.get('max_winners_b', 0)
+        max_winners_c = request.data.get('max_winners_c', 0)
+        is_active = request.data.get('is_active', True)
+
+        if not day or not pos_id:
+            return Response({'error': 'day and pos are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        pos_limit, created = PosLimit.objects.get_or_create(
+            day=day,
+            pos_id=pos_id,
+            defaults={
+                'max_winners_a': max_winners_a,
+                'max_winners_b': max_winners_b,
+                'max_winners_c': max_winners_c,
+                'is_active': is_active
+            }
+        )
+        if not created:
+            return Response({'error': 'POS limit already exists for this day and POS'}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({
+            'message': 'POS limit created successfully',
+            'id': pos_limit.id
+        })
+
+    @action(detail=True, methods=['put'], url_path='pos-limits')
+    def update_pos_limit(self, request, pk=None):
+        """PUT /api/quotas/pos-limits/{id}/ - Update a POS limit"""
+        try:
+            pos_limit = PosLimit.objects.get(id=pk)
+        except PosLimit.DoesNotExist:
+            return Response({'error': 'POS limit not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        pos_limit.max_winners_a = request.data.get('max_winners_a', pos_limit.max_winners_a)
+        pos_limit.max_winners_b = request.data.get('max_winners_b', pos_limit.max_winners_b)
+        pos_limit.max_winners_c = request.data.get('max_winners_c', pos_limit.max_winners_c)
+        pos_limit.is_active = request.data.get('is_active', pos_limit.is_active)
+        pos_limit.save()
+
+        return Response({'message': 'POS limit updated successfully'})
+
+    @action(detail=True, methods=['delete'], url_path='pos-limits')
+    def delete_pos_limit(self, request, pk=None):
+        """DELETE /api/quotas/pos-limits/{id}/ - Delete a POS limit"""
+        try:
+            pos_limit = PosLimit.objects.get(id=pk)
+        except PosLimit.DoesNotExist:
+            return Response({'error': 'POS limit not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        pos_limit.delete()
+        return Response({'message': 'POS limit deleted successfully'})
+
+    @action(detail=False, methods=['get'], url_path='pos-current-winners')
+    def get_pos_current_winners(self, request):
+        """GET /api/quotas/pos-current-winners/ - Get current winners for POS on a specific day"""
+        day = request.query_params.get('day')
+        pos_id = request.query_params.get('pos')
+        if not day or not pos_id:
+            return Response({'error': 'day and pos parameters are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            from datetime import datetime
+            day_date = datetime.fromisoformat(day).date()
+            current_winners = get_pos_current_winners(day_date, int(pos_id))
+            return Response(current_winners)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['get'], url_path='pos-calculated-limits')
+    def get_pos_calculated_limits(self, request):
+        """GET /api/quotas/pos-calculated-limits/ - Get calculated limits for all POS on a specific day"""
+        day = request.query_params.get('day')
+        if not day:
+            return Response({'error': 'day parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            from datetime import datetime
+            day_date = datetime.fromisoformat(day).date()
+            quota = Quota.objects.filter(day=day_date).first()
+            if not quota:
+                return Response({'error': 'No quota found for this day'}, status=status.HTTP_404_NOT_FOUND)
+
+
+            calculated_limits = get_pos_winner_limits(day_date, quota)
+            return Response(calculated_limits)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['post'], url_path='sync-pos-limits')
+    def sync_pos_limits(self, request):
+        """POST /api/quotas/sync-pos-limits/ - Sync POS limits for all quotas"""
+        count = sync_pos_limits_for_all_quotas()
+        return Response({
+            'message': f'Successfully synced POS limits for {count} quotas',
+            'quotas_synced': count
+        })
+
+    @action(detail=False, methods=['post'], url_path='redistribute-day-limits')
+    def redistribute_day_limits(self, request):
+        """POST /api/quotas/redistribute-day-limits/ - Redistribute POS limits for a specific day"""
+        day = request.data.get('day')
+        if not day:
+            return Response({'error': 'day parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            from datetime import datetime
+            day_date = datetime.fromisoformat(day).date()
+            redistribute_pos_limits_for_day(day_date)
+            return Response({'message': f'Successfully redistributed POS limits for {day}'})
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['post'], url_path='cleanup-orphaned-limits')
+    def cleanup_orphaned_limits(self, request):
+        """POST /api/quotas/cleanup-orphaned-limits/ - Clean up orphaned POS limit records"""
+        count = cleanup_orphaned_pos_limits()
+        return Response({
+            'message': f'Successfully cleaned up {count} orphaned POS limit records',
+            'records_cleaned': count
+        })
 
 
 

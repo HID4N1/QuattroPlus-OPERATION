@@ -13,7 +13,6 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/quatro-logo.png",
         "backgroundImage": "./assets/images/Quatro-logo-2.png",
         "monochromeImage": "./assets/images/quatro-logo.png"
