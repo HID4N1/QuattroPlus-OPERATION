@@ -1,7 +1,10 @@
+
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import QuotaService from '../services/QuotaService';
+import AuthService from '../services/AuthService';
 import '../styles/POSLimitsManager.css';
+
 
 const POSLimitsManager = () => {
   const [quotas, setQuotas] = useState([]);
@@ -14,15 +17,52 @@ const POSLimitsManager = () => {
   const [calculatedLimits, setCalculatedLimits] = useState({});
   const [syncing, setSyncing] = useState(false);
 
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authError, setAuthError] = useState(null);
+  const [quotaError, setQuotaError] = useState(null);
+
+
   useEffect(() => {
-    fetchData();
+    checkAuthentication();
   }, []);
+
+  const checkAuthentication = async () => {
+    try {
+      const authenticated = AuthService.isAuthenticated();
+      setIsAuthenticated(authenticated);
+      
+      if (!authenticated) {
+        setAuthError('You are not logged in. Please log in to access this page.');
+        return;
+      }
+
+      // Verify the token is still valid by checking user profile
+      const user = await AuthService.getCurrentUser();
+      if (!user) {
+        setAuthError('Your session has expired. Please log in again.');
+        setIsAuthenticated(false);
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+        return;
+      }
+
+      setAuthError(null);
+      await fetchData();
+    } catch (error) {
+      console.error('Authentication check failed:', error);
+      setAuthError('Authentication failed. Please log in again.');
+      setIsAuthenticated(false);
+      window.location.href = '/login';
+    }
+  };
 
   useEffect(() => {
     if (posList.length > 0 && selectedDate) {
       fetchDateSpecificData();
     }
   }, [selectedDate]);
+
 
   const fetchData = async () => {
     try {
@@ -41,13 +81,26 @@ const POSLimitsManager = () => {
       await fetchDateSpecificData();
     } catch (error) {
       console.error('Error fetching data:', error);
+      if (error.response?.status === 401) {
+        setAuthError('Your session has expired. Please log in again.');
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+      } else if (error.response?.status === 403) {
+        setAuthError('You do not have permission to access this resource.');
+      } else {
+        setAuthError(`Error fetching data: ${error.message}`);
+      }
     } finally {
       setLoading(false);
     }
   };
 
+
+
   const fetchDateSpecificData = async () => {
     try {
+      setQuotaError(null);
       const [posLimitsRes, calculatedLimitsRes] = await Promise.all([
         QuotaService.getPosLimits(selectedDate),
         QuotaService.getPosCalculatedLimits(selectedDate)
@@ -58,6 +111,35 @@ const POSLimitsManager = () => {
       await fetchCurrentWinners();
     } catch (error) {
       console.error('Error fetching date-specific data:', error);
+
+      if (error.response?.status === 401) {
+        setAuthError('Your session has expired. Please log in again.');
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+        return;
+      } else if (error.response?.status === 403) {
+        setAuthError('You do not have permission to access this resource.');
+      } else if (error.response?.status === 404) {
+        // Check if it's a quota not found error
+        if (error.response.data?.error && error.response.data.error.includes('No quota found')) {
+          setQuotaError({
+            type: 'no_quota',
+            message: `No quota exists for ${new Date(selectedDate).toLocaleDateString()}. You need to create a quota before setting POS limits.`,
+            date: selectedDate
+          });
+        } else {
+          setAuthError('The requested resource was not found. Please check your permissions.');
+        }
+      } else if (error.response?.data?.error && error.response.data.error.includes('No quota found')) {
+        setQuotaError({
+          type: 'no_quota',
+          message: `No quota exists for ${new Date(selectedDate).toLocaleDateString()}. You need to create a quota before setting POS limits.`,
+          date: selectedDate
+        });
+      } else {
+        setAuthError(`Error fetching date-specific data: ${error.message}`);
+      }
       setPosLimits([]);
       setCalculatedLimits({});
       setCurrentWinners({});
@@ -249,6 +331,7 @@ const POSLimitsManager = () => {
               {syncing ? 'Syncing...' : 'Sync All'}
             </button>
             
+
             <button
               onClick={handleRedistributeDayLimits}
               className="pos-limits-button pos-limits-button--redistribute"
@@ -264,6 +347,58 @@ const POSLimitsManager = () => {
             </button>
           </div>
         </div>
+
+
+        {/* Authentication Error */}
+        {authError && (
+          <div className="pos-limits-error">
+            <div className="pos-limits-error-content">
+              <svg className="pos-limits-error-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+              <h3 className="pos-limits-error-title">Authentication Error</h3>
+              <p className="pos-limits-error-text">{authError}</p>
+              <button 
+                onClick={() => window.location.href = '/login'} 
+                className="pos-limits-button pos-limits-button--login"
+              >
+                Go to Login
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Quota Error */}
+        {quotaError && (
+          <div className="pos-limits-quota-error">
+            <div className="pos-limits-quota-error-content">
+              <svg className="pos-limits-quota-error-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <h3 className="pos-limits-quota-error-title">No Quota Found</h3>
+              <p className="pos-limits-quota-error-text">{quotaError.message}</p>
+              <div className="pos-limits-quota-error-actions">
+                <button 
+                  onClick={() => window.location.href = '/admin/quotas'} 
+                  className="pos-limits-button pos-limits-button--create-quota"
+                >
+                  Create Quota
+                </button>
+                <button 
+                  onClick={() => {
+                    setQuotaError(null);
+                    // Try to refresh data or switch to a different date
+                    const today = new Date().toISOString().split('T')[0];
+                    setSelectedDate(today);
+                  }} 
+                  className="pos-limits-button pos-limits-button--try-today"
+                >
+                  Try Today
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Daily Targets */}
         {currentQuota && (
@@ -292,7 +427,8 @@ const POSLimitsManager = () => {
             <div className="pos-limits-spinner"></div>
             <div className="pos-limits-loading-text">Loading...</div>
           </div>
-        ) : !hasQuotaForDate() ? (
+
+        ) : !hasQuotaForDate() && !quotaError ? (
           /* No Quota State */
           <div className="pos-limits-empty">
             <svg className="pos-limits-empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -1,9 +1,12 @@
+
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 from .models import Quota, PosLimit
-from users.permessions import IsAdminOrSupervisor, IsAdminOrAgent
+from users.permessions import IsAdminOrSupervisor
 from django.utils import timezone
 
 from .utils import get_current_status, redistribute_quotas, get_campaign_projection
@@ -15,6 +18,8 @@ from .services.quota_pos_limits import (
     sync_pos_limits_for_all_quotas
 )
 
+
+@method_decorator(csrf_exempt, name='dispatch')
 class QuotaViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated, IsAdminOrSupervisor]
 
@@ -43,7 +48,10 @@ class QuotaViewSet(viewsets.ViewSet):
             })
         return Response(data)
 
-    @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated, IsAdminOrAgent])
+
+
+    @action(detail=False, methods=['post'])
+    @method_decorator(csrf_exempt)
     def create_quota(self, request):
         """POST /api/quotas/create-quota/ - Create a new quota"""
         day = request.data.get('day')
@@ -66,7 +74,9 @@ class QuotaViewSet(viewsets.ViewSet):
 
         return Response({'message': 'Quota created successfully', 'id': quota.id})
 
+
     @action(detail=False, methods=['patch'], url_path='update/(?P<quota_id>[0-9]+)')
+    @method_decorator(csrf_exempt)
     def update_quota(self, request, quota_id=None):
         """PATCH /api/quotas/update/{quota_id}/ - Update an existing quota"""
         try:
@@ -87,7 +97,9 @@ class QuotaViewSet(viewsets.ViewSet):
 
         return Response({'message': 'Quota updated successfully'})
 
+
     @action(detail=False, methods=['post'])
+    @method_decorator(csrf_exempt)
     def carry_forward(self, request):
         """POST /api/quotas/carry-forward/ - Carry forward unused quotas to the next day"""
         today = timezone.now().date()
@@ -119,7 +131,9 @@ class QuotaViewSet(viewsets.ViewSet):
         data = get_current_status()
         return Response(data)
 
+
     @action(detail=False, methods=['post'])
+    @method_decorator(csrf_exempt)
     def redistribute(self, request):
         """POST /api/quotas/redistribute/ - Redistribute unused quotas"""
         redistribute_quotas()
@@ -132,7 +146,9 @@ class QuotaViewSet(viewsets.ViewSet):
         data = get_campaign_projection(pos_id=pos_id)
         return Response(data)
 
+
     @action(detail=False, methods=['post'])
+    @method_decorator(csrf_exempt)
     def auto_redistribute(self, request):
         """POST /api/quotas/auto-redistribute/ - Auto redistribute quotas"""
         redistribute_quotas()
@@ -165,7 +181,9 @@ class QuotaViewSet(viewsets.ViewSet):
         return Response(data)
 
 
+
     @action(detail=False, methods=['post'], url_path='pos-limits-create')
+    @method_decorator(csrf_exempt)
     def create_pos_limit(self, request):
         """POST /api/quotas/pos-limits/ - Create a new POS limit"""
         day = request.data.get('day')
@@ -259,7 +277,9 @@ class QuotaViewSet(viewsets.ViewSet):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+
     @action(detail=False, methods=['post'], url_path='sync-pos-limits')
+    @method_decorator(csrf_exempt)
     def sync_pos_limits(self, request):
         """POST /api/quotas/sync-pos-limits/ - Sync POS limits for all quotas"""
         count = sync_pos_limits_for_all_quotas()
@@ -268,7 +288,9 @@ class QuotaViewSet(viewsets.ViewSet):
             'quotas_synced': count
         })
 
+
     @action(detail=False, methods=['post'], url_path='redistribute-day-limits')
+    @method_decorator(csrf_exempt)
     def redistribute_day_limits(self, request):
         """POST /api/quotas/redistribute-day-limits/ - Redistribute POS limits for a specific day"""
         day = request.data.get('day')
@@ -283,7 +305,9 @@ class QuotaViewSet(viewsets.ViewSet):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+
     @action(detail=False, methods=['post'], url_path='cleanup-orphaned-limits')
+    @method_decorator(csrf_exempt)
     def cleanup_orphaned_limits(self, request):
         """POST /api/quotas/cleanup-orphaned-limits/ - Clean up orphaned POS limit records"""
         count = cleanup_orphaned_pos_limits()

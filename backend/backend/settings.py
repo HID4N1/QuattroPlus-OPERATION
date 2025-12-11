@@ -34,8 +34,16 @@ DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '').split(',') if host.strip()]
 
+
 # CORS settings
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if origin.strip()]
+# Add localhost for development
+if DEBUG:
+    CORS_ALLOWED_ORIGINS.append('http://localhost:3000')
+    CORS_ALLOWED_ORIGINS.append('http://127.0.0.1:3000')
+
+# Allow all origins for development (remove this in production)
+CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 
 
@@ -63,6 +71,8 @@ INSTALLED_APPS = [
 
 # Custom user model
 AUTH_USER_MODEL = 'users.CustomUser'
+
+
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

@@ -67,12 +67,24 @@ const QuotaControl = () => {
   };
 
   const handleAddQuota = async () => {
+    // Basic form validation
+    if (!addForm.day) {
+      setError('Day is required');
+      return;
+    }
+    
+    if (addForm.target <= 0 && addForm.target_a <= 0 && addForm.target_b <= 0 && addForm.target_c <= 0) {
+      setError('At least one target value (total or A/B/C) must be greater than 0');
+      return;
+    }
+
+    setError(null); // Clear any previous errors
     try {
+      setLoading(true);
       await QuotaService.createQuota(addForm);
       setShowAddForm(false);
       setAddForm({
         day: '',
-        pos_id: '',
         target: 0,
         target_a: 0,
         target_b: 0,
@@ -80,8 +92,22 @@ const QuotaControl = () => {
       });
       fetchQuotaData();
     } catch (err) {
-      setError('Failed to create quota');
       console.error('Error creating quota:', err);
+      
+      // Handle specific server-side errors
+      if (err.response?.status === 403) {
+        setError('You do not have permission to create quotas. Please contact your administrator.');
+      } else if (err.response?.data?.error) {
+        setError(err.response.data.error);
+      } else if (err.response?.status === 400 && err.response?.data) {
+        // Handle validation errors from Django
+        const errors = Object.values(err.response.data).flat();
+        setError(errors.join(', '));
+      } else {
+        setError('Failed to create quota. Please try again.');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -106,27 +132,27 @@ const QuotaControl = () => {
     }
   };
 
-  const handleAutoRedistribute = async () => {
-    try {
-      await QuotaService.autoRedistribute();
-      fetchQuotaData();
-      setError(null);
-    } catch (err) {
-      setError('Failed to auto redistribute');
-      console.error('Error auto redistributing:', err);
-    }
-  };
+  // const handleAutoRedistribute = async () => {
+  //   try {
+  //     await QuotaService.autoRedistribute();
+  //     fetchQuotaData();
+  //     setError(null);
+  //   } catch (err) {
+  //     setError('Failed to auto redistribute');
+  //     console.error('Error auto redistributing:', err);
+  //   }
+  // };
 
-  const fetchProjection = async () => {
-    try {
-      const data = await QuotaService.getCampaignProjection();
-      setProjectionData(data);
-      setError(null);
-    } catch (err) {
-      setError('Failed to fetch projection');
-      console.error('Error fetching projection:', err);
-    }
-  };
+  // const fetchProjection = async () => {
+  //   try {
+  //     const data = await QuotaService.getCampaignProjection();
+  //     setProjectionData(data);
+  //     setError(null);
+  //   } catch (err) {
+  //     setError('Failed to fetch projection');
+  //     console.error('Error fetching projection:', err);
+  //   }
+  // };
 
 
 
@@ -177,52 +203,89 @@ const QuotaControl = () => {
       <div className="quota-control-header">
         <h3>Quota Control</h3>
         <div className="quota-actions">
-          <button onClick={() => setShowAddForm(true)} className="btn-add">Add Quota</button>
+          {/* <button onClick={() => setShowAddForm(true)} className="btn-add">Add Quota</button> */}
           <button onClick={handleCarryForward} className="btn-carry">Carry Forward</button>
           <button onClick={handleRedistribute} className="btn-redistribute">Redistribute</button>
-          <button onClick={handleAutoRedistribute} className="btn-auto-redistribute">Auto Redistribute</button>
-          <button onClick={fetchProjection} className="btn-projection">View Projection</button>
+          {/* <button onClick={handleAutoRedistribute} className="btn-auto-redistribute">Auto Redistribute</button> */}
+          {/* <button onClick={fetchProjection} className="btn-projection">View Projection</button> */}
         </div>
       </div>
 
       {showAddForm && (
         <div className="add-form">
           <h4>Add New Quota</h4>
-          <input
-            type="date"
-            value={addForm.day}
-            onChange={(e) => setAddForm({ ...addForm, day: e.target.value })}
-            placeholder="Day"
-          />
-          <input
-            type="number"
-            value={addForm.target}
-            onChange={(e) => setAddForm({ ...addForm, target: parseInt(e.target.value) })}
-            placeholder="Target"
-          />
-          <input
-            type="number"
-            value={addForm.target_a}
-            onChange={(e) => setAddForm({ ...addForm, target_a: parseInt(e.target.value) })}
-            placeholder="Target A"
-          />
-          <input
-            type="number"
-            value={addForm.target_b}
-            onChange={(e) => setAddForm({ ...addForm, target_b: parseInt(e.target.value) })}
-            placeholder="Target B"
-          />
-          <input
-            type="number"
-            value={addForm.target_c}
-            onChange={(e) => setAddForm({ ...addForm, target_c: parseInt(e.target.value) })}
-            placeholder="Target C"
-          />
-          <button onClick={handleAddQuota} className="btn-save">Save</button>
-          <button onClick={() => setShowAddForm(false)} className="btn-cancel">Cancel</button>
+          <div className="form-row">
+            <label>Date:</label>
+            <input
+              type="date"
+              value={addForm.day}
+              onChange={(e) => setAddForm({ ...addForm, day: e.target.value })}
+              placeholder="Day"
+              disabled={loading}
+            />
+          </div>
+          <div className="form-row">
+            <label>Total Target:</label>
+            <input
+              type="number"
+              value={addForm.target}
+              onChange={(e) => setAddForm({ ...addForm, target: parseInt(e.target.value) })}
+              placeholder="Total Target"
+              min="0"
+              disabled={loading}
+            />
+          </div>
+          <div className="form-row">
+            <label>Target A:</label>
+            <input
+              type="number"
+              value={addForm.target_a}
+              onChange={(e) => setAddForm({ ...addForm, target_a: parseInt(e.target.value) })}
+              placeholder="Target A"
+              min="0"
+              disabled={loading}
+            />
+          </div>
+          <div className="form-row">
+            <label>Target B:</label>
+            <input
+              type="number"
+              value={addForm.target_b}
+              onChange={(e) => setAddForm({ ...addForm, target_b: parseInt(e.target.value) })}
+              placeholder="Target B"
+              min="0"
+              disabled={loading}
+            />
+          </div>
+          <div className="form-row">
+            <label>Target C:</label>
+            <input
+              type="number"
+              value={addForm.target_c}
+              onChange={(e) => setAddForm({ ...addForm, target_c: parseInt(e.target.value) })}
+              placeholder="Target C"
+              min="0"
+              disabled={loading}
+            />
+          </div>
+          <div className="form-actions">
+            <button 
+              onClick={handleAddQuota} 
+              className="btn-save"
+              disabled={loading}
+            >
+              {loading ? 'Creating...' : 'Save'}
+            </button>
+            <button 
+              onClick={() => setShowAddForm(false)} 
+              className="btn-cancel"
+              disabled={loading}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
-
 
       {/* Projection Data */}
       {projectionData.length > 0 && (

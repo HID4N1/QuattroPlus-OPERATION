@@ -546,6 +546,112 @@
     color: #9ca3af;
 }
 
+
+/* Authentication Error */
+.pos-limits-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.pos-limits-error-content {
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.pos-limits-error-icon {
+    width: 3rem;
+    height: 3rem;
+    color: #dc2626;
+    margin: 0 auto 1rem;
+}
+
+.pos-limits-error-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #dc2626;
+    margin: 0 0 0.5rem 0;
+}
+
+.pos-limits-error-text {
+    color: #7f1d1d;
+    margin: 0 0 1.5rem 0;
+    line-height: 1.5;
+}
+
+.pos-limits-button--login {
+    background: #dc2626;
+    color: white;
+}
+
+
+.pos-limits-button--login:hover {
+    background: #b91c1c;
+}
+
+/* Quota Error */
+.pos-limits-quota-error {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.pos-limits-quota-error-content {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.pos-limits-quota-error-icon {
+    width: 3rem;
+    height: 3rem;
+    color: #d97706;
+    margin: 0 auto 1rem;
+}
+
+.pos-limits-quota-error-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #92400e;
+    margin: 0 0 0.5rem 0;
+}
+
+.pos-limits-quota-error-text {
+    color: #a16207;
+    margin: 0 0 1.5rem 0;
+    line-height: 1.5;
+}
+
+.pos-limits-quota-error-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.pos-limits-button--create-quota {
+    background: #d97706;
+    color: white;
+}
+
+.pos-limits-button--create-quota:hover {
+    background: #b45309;
+}
+
+.pos-limits-button--try-today {
+    background: #6b7280;
+    color: white;
+}
+
+.pos-limits-button--try-today:hover {
+    background: #4b5563;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .pos-limits-container {
