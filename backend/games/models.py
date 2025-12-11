@@ -13,30 +13,28 @@ class Game(BaseModel):
     drawn_numbers = models.JSONField(null=True, blank=True)  
     status = models.CharField(max_length=20, choices=[('active', 'Active'), ('completed', 'Completed')], default='active')
 
+
+
     def draw_numbers(self):
         """
         Draw 4 random numbers from GAME_RULES number pool.
-        If target winners is hit, ensure drawn numbers do not match the ticket's chosen numbers.
-        For Quatro Plus: min_matches=2, order doesn't matter.
-        For Classic Quatro: min_matches=4, order matters (exact match).
+        Enhanced logic for equal POS distribution with quota compliance.
         """
         import random
         from quotas.models import Quota
-        from quotas.services.pos_limits import check_pos_capacity
-        from django.utils import timezone
+        from django.db.models import Count
 
         # Determine game mode
         is_quatro_plus = self.ticket.Is_quatro_plus
         min_matches = 2 if is_quatro_plus else 4
 
-        # Check quota for today's date - always use global quota (pos=None)
+        # Check quota for today's date
         today = timezone.now().date()
 
         try:
-            # Always use global quota (no pos field anymore)
             quota = Quota.objects.get(day=today)
         except Quota.DoesNotExist:
-            # For testing, create global quota if not exists with default targets
+            # Create default quota if not exists
             quota = Quota.objects.get_or_create(day=today, defaults={
                 'target': 25,
                 'target_a': 2,
@@ -44,145 +42,155 @@ class Game(BaseModel):
                 'target_c': 16
             })[0]
 
-        # Determine potential gift range based on stake
+        # Determine gift range based on stake
         stake = self.ticket.stake
         if stake >= GIFT_RANGES['A']['min']:
-            potential_gift_range = 'A'
+            gift_range = 'A'
         elif stake >= GIFT_RANGES['B']['min']:
-            potential_gift_range = 'B'
+            gift_range = 'B'
         else:
-            potential_gift_range = 'C'
+            gift_range = 'C'
 
-        # Check if the potential range's target is hit
-        range_actual = getattr(quota, f'actual_{potential_gift_range.lower()}')
-        range_target = getattr(quota, f'target_{potential_gift_range.lower()}')
-        if range_actual >= range_target:
-            # Target winners hit, draw numbers that do not match the ticket's numbers
-            if is_quatro_plus:
-                # Quatro Plus: avoid set intersection >= min_matches
-                ticket_numbers = set(self.ticket.numbers)
-                available_numbers = [num for num in GAME_RULES['number_pool'] if num not in ticket_numbers]
-                if len(available_numbers) >= GAME_RULES['draw_count']:
-                    self.drawn_numbers = random.sample(available_numbers, GAME_RULES['draw_count'])
-                else:
-                    # If not enough non-matching numbers, draw from all but avoid winning match
-                    attempts = 0
-                    while attempts < 100:
-                        candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-                        if len(set(candidate) & ticket_numbers) < min_matches:
-                            self.drawn_numbers = candidate
-                            break
-                        attempts += 1
-                    else:
-                        # Fallback: draw normally
-                        self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-            else:
-                # Classic Quatro: avoid exact match (order matters)
-                attempts = 0
-                while attempts < 100:
-                    candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-                    if candidate != self.ticket.numbers:
-                        self.drawn_numbers = candidate
-                        break
-                    attempts += 1
-                else:
-                    # Fallback: draw normally (should be rare)
-                    self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-        else:
-            # Normal draw
+        # Enhanced assignment logic with equal POS distribution
+        should_win = self._should_allow_win(quota, gift_range, today, is_quatro_plus)
+        
+        if should_win:
+            # Allow winning draw
             self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+            self._process_win(quota, gift_range, min_matches)
+        else:
+            # Force losing draw
+            self._force_losing_draw(is_quatro_plus)
 
         self.status = 'completed'
         self.save()
-        # Update winning_numbers for the ticket
         self.ticket.winning_numbers = self.drawn_numbers
         self.ticket.save()
 
-        # Check if ticket won
-        if is_quatro_plus:
+    def _should_allow_win(self, quota, gift_range, today, is_quatro_plus):
+        """
+        Enhanced logic to determine if a win should be allowed based on:
+        1. Global quota limits
+        2. Equal POS distribution
+        3. Gift stock availability
+        """
+        # Check global quota limits
+        range_actual = getattr(quota, f'actual_{gift_range.lower()}')
+        range_target = getattr(quota, f'target_{gift_range.lower()}')
+        if range_actual >= range_target:
+            return False
+
+        # Check gift stock availability
+        if not Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
+            return False
+
+        # Check equal POS distribution
+        pos_id = self.ticket.pos_id if self.ticket.pos else None
+        if pos_id:
+            return self._check_equal_pos_distribution(quota, gift_range, pos_id, today)
+        
+        return True
+
+
+
+    def _check_equal_pos_distribution(self, quota, gift_range, pos_id, today):
+        """
+        Check if allowing a win maintains equal distribution across POS.
+        """
+        from quotas.services.pos_limits import get_pos_current_winners
+        
+        # Get all POS current distribution
+        all_pos_winners = {}
+        active_pos = PointOfSale.objects.filter(active=True)
+        
+        for pos in active_pos:
+            pos_winners = get_pos_current_winners(today, pos.id)
+            all_pos_winners[pos.id] = pos_winners.get(gift_range, 0)
+        
+        # Calculate ideal distribution
+        total_target = getattr(quota, f'target_{gift_range.lower()}')
+        num_pos = len(active_pos)
+        
+        if num_pos == 0:
+            return True
+            
+        ideal_per_pos = total_target / num_pos
+        current_pos_winners = all_pos_winners.get(pos_id, 0)
+        
+        # Allow win if:
+        # 1. Current POS is below the average
+        # 2. The difference between highest and lowest is manageable
+        if current_pos_winners < ideal_per_pos:
+            return True
+            
+        # Check if other POS are significantly behind
+        max_winners = max(all_pos_winners.values())
+        min_winners = min(all_pos_winners.values())
+        
+        # Allow win if this POS is not significantly ahead
+        if current_pos_winners <= max_winners and (max_winners - min_winners) <= 2:
+            return True
+            
+        return False
+
+    def _force_losing_draw(self, is_quatro_plus):
+        """
+        Draw numbers that ensure the ticket loses while maintaining game integrity.
+        """
+        import random
+        
+        ticket_numbers = set(self.ticket.numbers)
+        min_matches = 2 if is_quatro_plus else 4
+        
+        # Try to draw numbers with fewer matches than required
+        attempts = 0
+        while attempts < 100:
+            candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+            if is_quatro_plus:
+                if len(set(candidate) & ticket_numbers) < min_matches:
+                    self.drawn_numbers = candidate
+                    break
+            else:
+                if candidate != self.ticket.numbers:
+                    self.drawn_numbers = candidate
+                    break
+            attempts += 1
+        else:
+            # Fallback: draw randomly
+            self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+
+    def _process_win(self, quota, gift_range, min_matches):
+        """
+        Process a winning ticket with proper gift assignment.
+        """
+        # Check if ticket actually won
+        if self.ticket.Is_quatro_plus:
             matches = len(set(self.ticket.numbers) & set(self.drawn_numbers))
             won = matches >= min_matches
         else:
-            # Classic Quatro: exact match required
             won = self.ticket.numbers == self.drawn_numbers
             matches = GAME_RULES['draw_count'] if won else 0
 
-        if won:
-            # Determine gift range
-            stake = self.ticket.stake
-            if stake >= GIFT_RANGES['A']['min']:
-                gift_range = 'A'
-            elif stake >= GIFT_RANGES['B']['min']:
-                gift_range = 'B'
-            else:
-                gift_range = 'C'
+        if won and Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
+            # Create winner with enhanced gift selection
+            winner = Winner.objects.create(ticket=self.ticket, matches_count=matches)
+            
+            # Update quota counters
+            quota.actual += 1
+            if gift_range == 'A':
+                quota.actual_a += 1
+            elif gift_range == 'B':
+                quota.actual_b += 1
+            elif gift_range == 'C':
+                quota.actual_c += 1
 
-            # Check if this range's target is already hit
-            range_actual = getattr(quota, f'actual_{gift_range.lower()}')
-            range_target = getattr(quota, f'target_{gift_range.lower()}')
-            if range_actual >= range_target:
-                won = False  # Prevent win if target hit
-            else:
-                # Check POS capacity for this range
-                pos_id = self.ticket.pos_id if self.ticket.pos else None
-                if pos_id and not check_pos_capacity(today, pos_id, gift_range, quota):
-                    # POS capacity exceeded, force losing draw
-                    won = False
-                    # Redraw numbers to ensure loss
-                    if is_quatro_plus:
-                        # Avoid set intersection >= min_matches
-                        ticket_numbers = set(self.ticket.numbers)
-                        available_numbers = [num for num in GAME_RULES['number_pool'] if num not in ticket_numbers]
-                        if len(available_numbers) >= GAME_RULES['draw_count']:
-                            self.drawn_numbers = random.sample(available_numbers, GAME_RULES['draw_count'])
-                        else:
-                            attempts = 0
-                            while attempts < 100:
-                                candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-                                if len(set(candidate) & ticket_numbers) < min_matches:
-                                    self.drawn_numbers = candidate
-                                    break
-                                attempts += 1
-                            else:
-                                # Fallback
-                                self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-                    else:
-                        # Avoid exact match
-                        attempts = 0
-                        while attempts < 100:
-                            candidate = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
-                            if candidate != self.ticket.numbers:
-                                self.drawn_numbers = candidate
-                                break
-                            attempts += 1
-                        else:
-                            # Fallback
-                            self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+            # Check if all range targets are met
+            if (quota.actual_a >= quota.target_a and
+                quota.actual_b >= quota.target_b and
+                quota.actual_c >= quota.target_c):
+                quota.status = 'completed'
 
-                    # Update winning_numbers for the ticket
-                    self.ticket.winning_numbers = self.drawn_numbers
-                    self.ticket.save()
-                    self.save()
-                else:
-                    if Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
-                        # Create winner
-                        Winner.objects.create(ticket=self.ticket, matches_count=matches)
-                        quota.actual += 1
-                        if gift_range == 'A':
-                            quota.actual_a += 1
-                        elif gift_range == 'B':
-                            quota.actual_b += 1
-                        elif gift_range == 'C':
-                            quota.actual_c += 1
-
-                        # Check if all range targets are now hit
-                        if (quota.actual_a >= quota.target_a and
-                            quota.actual_b >= quota.target_b and
-                            quota.actual_c >= quota.target_c):
-                            quota.status = 'completed'
-
-                        quota.save()
-                    # Else, no gift available, no winner created
+            quota.save()
 
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"
@@ -286,15 +294,15 @@ class Winner(BaseModel):
         else:
             return 'C'
 
+
     def assign_gift(self):
         """
-        Assign a gift based on the range, if not already assigned.
-        Decrement stock, mark as claimed, and track history.
+        Assign a gift based on the range with equal distribution logic.
+        Ensures gifts are distributed equally across POS within each range.
         """
         if not self.gift:
             gift_range = self.determine_gift_range()
-            # Assign the first available gift in the range with stock > 0
-            gift = Gift.objects.filter(range=gift_range, stock_quantity__gt=0).first()
+            gift = self._select_gift_with_equal_distribution(gift_range)
             if gift:
                 self.gift = gift
                 # Decrement stock immediately
@@ -310,6 +318,56 @@ class Winner(BaseModel):
                     change_amount=-1,
                     reason='assignment'
                 )
+
+    def _select_gift_with_equal_distribution(self, gift_range):
+        """
+        Select gift with equal distribution logic across POS.
+        """
+        gifts_in_range = Gift.objects.filter(range=gift_range, stock_quantity__gt=0).order_by('stock_quantity')
+        
+        if not gifts_in_range.exists():
+            return None
+            
+        # Get POS ID for this winner
+        pos_id = self.ticket.pos_id if self.ticket.pos else None
+        
+        if not pos_id:
+            # No POS info, use simple FIFO
+            return gifts_in_range.first()
+        
+        # Get current distribution stats per gift type for this POS
+        gift_distribution = self._get_pos_gift_distribution(gift_range, pos_id)
+        
+        # Find gift types that need more distribution for this POS
+        min_gift_count = min(gift_distribution.values()) if gift_distribution else 0
+        
+        # Try to assign gift that this POS has received least of
+        for gift in gifts_in_range:
+            gift_count = gift_distribution.get(gift.id, 0)
+            if gift_count == min_gift_count:
+                return gift
+        
+        # Fallback: return gift with lowest stock
+        return gifts_in_range.first()
+
+    def _get_pos_gift_distribution(self, gift_range, pos_id):
+        """
+        Get distribution statistics for gifts in a range for a specific POS.
+        Returns dict: {gift_id: count}
+        """
+        distribution = {}
+        
+        gifts_in_range = Gift.objects.filter(range=gift_range)
+        
+        for gift in gifts_in_range:
+            count = Winner.objects.filter(
+                gift=gift,
+                ticket__pos_id=pos_id,
+                ticket__game__game_date=timezone.now().date()
+            ).count()
+            distribution[gift.id] = count
+            
+        return distribution
 
     def save(self, *args, **kwargs):
         self.assign_gift()

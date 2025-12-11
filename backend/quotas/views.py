@@ -306,6 +306,7 @@ class QuotaViewSet(viewsets.ViewSet):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+
     @action(detail=False, methods=['post'], url_path='cleanup-orphaned-limits')
     @method_decorator(csrf_exempt)
     def cleanup_orphaned_limits(self, request):
@@ -314,6 +315,72 @@ class QuotaViewSet(viewsets.ViewSet):
         return Response({
             'message': f'Successfully cleaned up {count} orphaned POS limit records',
             'records_cleaned': count
+        })
+
+
+    @action(detail=False, methods=['get'], url_path='gift-distribution-stats')
+    def get_gift_distribution_stats(self, request):
+        """GET /api/quotas/gift-distribution-stats/ - Get gift distribution statistics across POS"""
+        from games.models import Gift, Winner
+        from django.db.models import Count
+        from django.utils import timezone
+        
+        today = timezone.now().date()
+        
+        # Get POS-wise gift distribution
+        distribution = {}
+        gift_distribution = {}
+        stock_alerts = []
+        
+        # Get all active POS
+        from users.models import PointOfSale
+        active_pos = PointOfSale.objects.filter(active=True)
+        
+        for pos in active_pos:
+            pos_id = str(pos.id)
+            distribution[pos_id] = {'A': 0, 'B': 0, 'C': 0}
+            
+            # Count winners per range for this POS today
+            winners = Winner.objects.filter(
+                ticket__pos=pos,
+                ticket__game__game_date=today
+            ).values('gift__range').annotate(count=Count('id'))
+            
+            for winner_data in winners:
+                range_key = winner_data['gift__range']
+                if range_key in distribution[pos_id]:
+                    distribution[pos_id][range_key] = winner_data['count']
+        
+        # Get gift distribution per gift type
+        gifts = Gift.objects.filter(is_deleted=False)
+        for gift in gifts:
+            gift_distribution[gift.name] = {}
+            
+            for pos in active_pos:
+                count = Winner.objects.filter(
+                    gift=gift,
+                    ticket__pos=pos,
+                    ticket__game__game_date=today
+                ).count()
+                gift_distribution[gift.name][str(pos.id)] = count
+        
+        # Generate stock alerts
+        for gift in gifts:
+            days_remaining = gift.stock_quantity / 25  # Assuming 25 winners per day average
+            if days_remaining < 7:
+                severity = 'critical' if days_remaining < 3 else 'warning'
+                stock_alerts.append({
+                    'gift': gift.name,
+                    'severity': severity,
+                    'message': f'Low stock: {gift.stock_quantity} units remaining (~{days_remaining:.1f} days)',
+                    'stock': gift.stock_quantity,
+                    'range': gift.range
+                })
+        
+        return Response({
+            'distribution': distribution,
+            'giftDistribution': gift_distribution,
+            'stockAlerts': stock_alerts
         })
 
 

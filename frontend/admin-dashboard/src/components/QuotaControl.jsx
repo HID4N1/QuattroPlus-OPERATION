@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import QuotaService from '../services/QuotaService';
 import './styles/QuotaControl.css';
@@ -17,11 +18,18 @@ const QuotaControl = () => {
     target_b: 0,
     target_c: 0
   });
+
   const [projectionData, setProjectionData] = useState([]);
+  const [distributionStats, setDistributionStats] = useState({});
+  const [giftDistributionStats, setGiftDistributionStats] = useState({});
+  const [stockAlerts, setStockAlerts] = useState([]);
+
 
   useEffect(() => {
     fetchQuotaData();
+    fetchDistributionStats();
   }, []);
+
 
   const fetchQuotaData = async () => {
     try {
@@ -32,6 +40,17 @@ const QuotaControl = () => {
       console.error('Error fetching quota data:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchDistributionStats = async () => {
+    try {
+      const stats = await QuotaService.getGiftDistributionStats();
+      setDistributionStats(stats.distribution || {});
+      setGiftDistributionStats(stats.giftDistribution || {});
+      setStockAlerts(stats.stockAlerts || []);
+    } catch (err) {
+      console.error('Error fetching distribution stats:', err);
     }
   };
 
@@ -318,6 +337,7 @@ const QuotaControl = () => {
 
 
 
+
       <div className="quota-table-container">
         <table className="quota-table">
           <thead>
@@ -383,6 +403,37 @@ const QuotaControl = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Gift Distribution Overview */}
+      {Object.keys(distributionStats).length > 0 && (
+        <div className="distribution-overview">
+          <h4>Gift Distribution Across POS</h4>
+          <div className="distribution-grid">
+            {Object.entries(distributionStats).map(([pos, ranges]) => (
+              <div key={pos} className="pos-distribution">
+                <span className="pos-name">POS {pos}:</span>
+                <span className="range-a">A: {ranges.A || 0}</span>
+                <span className="range-b">B: {ranges.B || 0}</span>
+                <span className="range-c">C: {ranges.C || 0}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Stock Alerts */}
+      {stockAlerts.length > 0 && (
+        <div className="stock-alerts">
+          <h4>Stock Alerts</h4>
+          <div className="alerts-list">
+            {stockAlerts.map((alert, index) => (
+              <div key={index} className={`alert alert-${alert.severity}`}>
+                <strong>{alert.gift}:</strong> {alert.message}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

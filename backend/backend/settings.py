@@ -35,15 +35,44 @@ DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '').split(',') if host.strip()]
 
 
+
 # CORS settings
-CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if origin.strip()]
-# Add localhost for development
-if DEBUG:
-    CORS_ALLOWED_ORIGINS.append('http://localhost:3000')
-    CORS_ALLOWED_ORIGINS.append('http://127.0.0.1:3000')
+# Get origins from environment variables
+env_origins = [origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if origin.strip()]
+
+# Default development origins
+development_origins = [
+    'http://localhost:3000',      # React development server
+    'http://127.0.0.1:3000',     # React development server (alternative)
+    'http://localhost:19006',     # Expo/React Native development server
+    'http://127.0.0.1:19006',    # Expo/React Native development server (alternative)
+    'http://localhost:8081',      # React Native Metro bundler
+    'http://127.0.0.1:8081',     # React Native Metro bundler (alternative)
+]
+
+# Combine environment and development origins
+CORS_ALLOWED_ORIGINS = env_origins + development_origins
+
+# Remove duplicates while preserving order
+seen = set()
+CORS_ALLOWED_ORIGINS = [x for x in CORS_ALLOWED_ORIGINS if not (x in seen or seen.add(x))]
 
 # Allow all origins for development (remove this in production)
 CORS_ALLOW_ALL_ORIGINS = DEBUG
+
+# Additional CORS settings for development
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
 
 
 
@@ -106,26 +135,34 @@ TEMPLATES = [
 WSGI_APPLICATION = 'backend.wsgi.application'
 
 
+
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': os.getenv('DB_ENGINE'),
-#         'NAME': os.getenv('DB_NAME'),
-#         'USER': os.getenv('DB_USER'),
-#         'PASSWORD': os.getenv('DB_PASSWORD'),
-#         'HOST': os.getenv('DB_HOST'),
-#         'PORT': os.getenv('DB_PORT'),
-#     }
-# }
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+if DEBUG:
+    # Use SQLite for development
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
     }
-}
+else:
+    # Use MySQL for production
+    DATABASES = {
+        'default': {
+            'ENGINE': os.getenv('DB_ENGINE', 'django.db.backends.mysql'),
+            'NAME': os.getenv('DB_NAME', 'quartoplus_db'),
+            'USER': os.getenv('DB_USER', 'root'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '3306'),
+            'OPTIONS': {
+                'charset': 'utf8mb4',
+                'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators

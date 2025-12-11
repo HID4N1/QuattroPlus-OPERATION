@@ -1,43 +1,119 @@
 [
-
   {
-  "model": "games.gift",
-  "pk": 1,
-  "fields": {
-    "created_at": "2025-10-16T00:00:00Z",
-    "updated_at": "2025-10-18T19:28:30.994Z",
-    "is_deleted": false,
-    "range": "A",
-    "name": "Gold",
-    "stock_quantity": 500,
-    "image": "/static/images/montre-image.jpg"
+    "model": "games.gift",
+    "pk": 1,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "A",
+      "name": "Cartable Quattro",
+      "stock_quantity": 500,
+      "image": "/static/images/cartable.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 2,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "A",
+      "name": "Bonnet",
+      "stock_quantity": 500,
+      "image": "/static/images/bonnet.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 3,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "A",
+      "name": "Tenue",
+      "stock_quantity": 500,
+      "image": "/static/images/Tenue.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 4,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "B",
+      "name": "Balle Anti-Stress",
+      "stock_quantity": 500,
+      "image": "/static/images/ball.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 5,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "B",
+      "name": "Écharpe",
+      "stock_quantity": 500,
+      "image": "/static/images/echarpe.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 6,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "B",
+      "name": "Casquette",
+      "stock_quantity": 500,
+      "image": "/static/images/casquette.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 7,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "C",
+      "name": "Stylo",
+      "stock_quantity": 500,
+      "image": "/static/images/stylo.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 8,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "C",
+      "name": "Lampe à Poche",
+      "stock_quantity": 500,
+      "image": "/static/images/lampe.png"
+    }
+  },
+  {
+    "model": "games.gift",
+    "pk": 9,
+    "fields": {
+      "created_at": "2025-10-16T00:00:00Z",
+      "updated_at": "2025-10-18T19:28:30.994Z",
+      "is_deleted": false,
+      "range": "C",
+      "name": "Porte-Clés",
+      "stock_quantity": 500,
+      "image": "/static/images/portecle.png"
+    }
   }
-},
-{
-  "model": "games.gift",
-  "pk": 2,
-  "fields": {
-    "created_at": "2025-10-16T00:00:00Z",
-    "updated_at": "2025-10-18T19:28:30.981Z",
-    "is_deleted": false,
-    "range": "B",
-    "name": "Silver",
-    "stock_quantity": 1500,
-    "image": "/static/images/maillot-image.jpeg"
-  }
-},
-{
-  "model": "games.gift",
-  "pk": 3,
-  "fields": {
-    "created_at": "2025-10-16T00:00:00Z",
-    "updated_at": "2025-10-18T19:28:27.209Z",
-    "is_deleted": false,
-    "range": "C",
-    "name": "Bronze",
-    "stock_quantity": 3000,
-    "image": "/static/images/pencil-image.png"
-  }
-}
-
 ]

@@ -9,7 +9,6 @@ class Command(BaseCommand):
         self.stdout.write('Populating database with POS, users, gifts, and quotas...')
         fixtures = [
             'pos',
-            'users',
             'gifts'
         ]
         for fixture in fixtures:
@@ -19,18 +18,5 @@ class Command(BaseCommand):
             except Exception as e:
                 self.stdout.write(self.style.ERROR(f'Failed to load {fixture}: {e}'))
 
-        # # Create quotas dynamically from constants
-        # try:
-        #     Quota.initialize_quotas()
-        #     self.stdout.write('Successfully initialized quotas from constants')
-        # except Exception as e:
-        #     self.stdout.write(self.style.ERROR(f'Failed to initialize quotas: {e}'))
-
-        # Create dev quotas directly
-        try:
-            Quota.initialize_quotas(is_production=False)
-            self.stdout.write('Successfully initialized dev quotas')
-        except Exception as e:
-            self.stdout.write(self.style.ERROR(f'Failed to initialize dev quotas: {e}'))
 
         self.stdout.write(self.style.SUCCESS('Initial data population complete'))
