@@ -410,8 +410,10 @@ export default function InfoScreen() {
 
           {/* middle texts */}
           <Text style={[styles.sectionTitle, { marginTop: 24, marginBottom: 3 }]}>Cadeaux disponibles</Text>
-          <Text style={[styles.helper, { marginTop: 2, marginBottom: 30 }]}>Prouve ton talent, deviens champion de Quatro Plus !</Text>
-
+          {/* <Text style={[styles.helper, { marginTop: 2, marginBottom: 30 }]}>Prouve ton talent, deviens champion de Quatro Plus !</Text> */}
+          <View style={styles.legalTextContainer}>
+              <Text style={styles.legalText}>Photo non contractuelle</Text>
+            </View>
 
           {/* gifts section */}
           <View style={styles.giftsSection}>
@@ -464,11 +466,11 @@ export default function InfoScreen() {
                             style={styles.giftImage}
                             resizeMode="cover"
                           />
-                          {gift.stock_quantity === 0 && (
+                          {/* {gift.stock_quantity === 0 && (
                             <View style={styles.stockOverlay}>
                               <Text style={styles.stockText}>Rupture</Text>
                             </View>
-                          )}
+                          )} */}
                         </View>
                       </View>
                     </TouchableOpacity>
@@ -477,9 +479,7 @@ export default function InfoScreen() {
               })}
             </ScrollView>
             
-            <View style={styles.legalTextContainer}>
-              <Text style={styles.legalText}>Photo non contractuelle</Text>
-            </View>
+         
           </View>
 
 

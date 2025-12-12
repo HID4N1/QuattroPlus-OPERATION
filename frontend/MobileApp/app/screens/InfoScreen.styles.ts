@@ -322,7 +322,8 @@ export const styles = StyleSheet.create({
   },
   giftCardContainer: {
     marginHorizontal: 8,
-    width: 200,
+    width: 280,
+    height: 300,
   },
   giftCard: {
     backgroundColor: colors.white,
@@ -350,7 +351,7 @@ export const styles = StyleSheet.create({
   giftImageContainer: {
     position: 'relative',
     width: '100%',
-    height: 140,
+    height: 280,
     overflow: 'hidden',
   },
   giftImage: {
@@ -367,7 +368,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.primaryBlue,
   },
   badgePremium: {
-    backgroundColor: '#FFD700',
+    backgroundColor: '#ffffff',
   },
   badgeStandard: {
     backgroundColor: colors.primaryBlue,
@@ -417,7 +418,7 @@ export const styles = StyleSheet.create({
 
   legalTextContainer: {
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: 1,
   },
   legalText: {
     color: colors.white,

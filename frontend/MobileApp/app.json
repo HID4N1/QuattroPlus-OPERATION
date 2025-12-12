@@ -14,7 +14,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/quatro-logo.png",
-        "backgroundImage": "./assets/images/Quatro-logo-2.png",
+        "backgroundImage": "./assets/images/quatro-logo.png",
         "monochromeImage": "./assets/images/quatro-logo.png"
       },
       "edgeToEdgeEnabled": true,

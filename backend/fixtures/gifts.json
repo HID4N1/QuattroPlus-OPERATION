@@ -21,7 +21,7 @@
       "is_deleted": false,
       "range": "A",
       "name": "Bonnet",
-      "stock_quantity": 500,
+      "stock_quantity": 100,
       "image": "/static/images/bonnet.png"
     }
   },
@@ -34,7 +34,7 @@
       "is_deleted": false,
       "range": "A",
       "name": "Tenue",
-      "stock_quantity": 500,
+      "stock_quantity": 320,
       "image": "/static/images/Tenue.png"
     }
   },
@@ -47,7 +47,7 @@
       "is_deleted": false,
       "range": "B",
       "name": "Balle Anti-Stress",
-      "stock_quantity": 500,
+      "stock_quantity": 1020,
       "image": "/static/images/ball.png"
     }
   },
@@ -60,7 +60,7 @@
       "is_deleted": false,
       "range": "B",
       "name": "Écharpe",
-      "stock_quantity": 500,
+      "stock_quantity": 320,
       "image": "/static/images/echarpe.png"
     }
   },
@@ -73,7 +73,7 @@
       "is_deleted": false,
       "range": "B",
       "name": "Casquette",
-      "stock_quantity": 500,
+      "stock_quantity": 320,
       "image": "/static/images/casquette.png"
     }
   },
@@ -86,7 +86,7 @@
       "is_deleted": false,
       "range": "C",
       "name": "Stylo",
-      "stock_quantity": 500,
+      "stock_quantity": 1830,
       "image": "/static/images/stylo.png"
     }
   },
@@ -99,7 +99,7 @@
       "is_deleted": false,
       "range": "C",
       "name": "Lampe à Poche",
-      "stock_quantity": 500,
+      "stock_quantity": 320,
       "image": "/static/images/lampe.png"
     }
   },
@@ -112,7 +112,7 @@
       "is_deleted": false,
       "range": "C",
       "name": "Porte-Clés",
-      "stock_quantity": 500,
+      "stock_quantity": 770,
       "image": "/static/images/portecle.png"
     }
   }
