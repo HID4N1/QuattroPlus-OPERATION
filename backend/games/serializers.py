@@ -11,6 +11,7 @@ class TicketSerializer(serializers.ModelSerializer):
     pos_name = serializers.CharField(source='pos.name', read_only=True)
     agent_name = serializers.CharField(source='agent.username', read_only=True)
 
+
     class Meta:
         model = Ticket
         fields = '__all__'

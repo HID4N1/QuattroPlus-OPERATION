@@ -10,7 +10,7 @@ class GameAdmin(admin.ModelAdmin):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
-    list_display = ('external_ticket_number', 'agent', 'game', 'stake', 'numbers', 'winning_numbers', 'pos', 'phone_number', 'age_verified', 'created_at', 'Is_quatro_plus')
+    list_display = ('external_ticket_number', 'agent', 'game', 'stake', 'numbers', 'winning_numbers', 'pos', 'phone_number', 'age_verified', 'created_at', 'Is_quatro_plus', 'CRC', 'Detaillant')
     list_filter = ('game', 'stake', 'pos', 'age_verified', 'created_at', 'Is_quatro_plus')
     search_fields = ('external_ticket_number', 'agent__username', 'game__game_date', 'phone_number')
 

@@ -195,6 +195,7 @@ class Game(BaseModel):
     def __str__(self):
         return f"Game on {self.game_date} - {self.status}"
 
+
 class Ticket(BaseModel):
     """
     Model representing a ticket purchased by an agent for a player using external ticket info.
@@ -211,6 +212,7 @@ class Ticket(BaseModel):
     phone_number = models.CharField(max_length=15, null=True, blank=True)  # Player's phone number
     age_verified = models.BooleanField(default=False)  # Age verification for the player
     Is_quatro_plus = models.BooleanField(default=False) #mise +7,5 and the game quttro plus
+    image = models.ImageField(upload_to='tickets/%Y/%m/%d/', null=True, blank=True)  # Scanned ticket image
 
     class Meta:
         pass

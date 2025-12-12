@@ -1,16 +1,20 @@
+
 from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.db.models import Count, Sum, Case, When, Value, CharField, F, IntegerField, Q
+
+from django.db.models import Count, Sum, Case, When, Value, CharField, F, IntegerField, Q, DateField
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment
+import logging
 
 from games.models import Winner, Ticket, Game, Gift
 from users.models import PointOfSale, CustomUser, DailyPOSAssignment
+
 from cores.constants import GIFT_RANGES
 from .models import GiftClaim, GiftStockHistory
 
@@ -197,171 +201,364 @@ class GiftStatisticsView(APIView):
         )
         return Response(list(gift_stats))
 
+
+
+
+
 class DailyReportDownloadView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         user = request.user
         today = timezone.now().date()
+        logger = logging.getLogger('django')
 
-        # Create workbook
-        wb = Workbook()
-        wb.remove(wb.active)  # Remove default sheet
+        try:
+            logger.info(f"DailyReportDownloadView: Starting report generation for user {user.username} on {today}")
+            
+            # Create workbook
+            wb = Workbook()
+            wb.remove(wb.active) 
 
-        # Sheet 1: Winners per POS
-        ws1 = wb.create_sheet("Winners per POS")
-        ws1['A1'] = "Daily Report - Winners per POS"
-        ws1['A1'].font = Font(bold=True, size=14)
-        ws1['A2'] = f"Date: {today}"
-        ws1['A3'] = "Point of Sale"
-        ws1['B3'] = "Winners Count"
-        ws1['A3'].font = Font(bold=True)
-        ws1['B3'].font = Font(bold=True)
+            # Filter based on user role
+            base_ticket_query = Ticket.objects.filter(game__game_date=today).select_related('agent__point_of_sale', 'game')
+            if user.role == CustomUser.Roles.SUPERVISOR:
+                base_ticket_query = base_ticket_query.filter(agent__supervisor=user)
 
-        queryset = Winner.objects.select_related('ticket__agent__point_of_sale')
-        if user.role == CustomUser.Roles.SUPERVISOR:
-            queryset = queryset.filter(ticket__agent__supervisor=user)
+            base_winner_query = Winner.objects.select_related('ticket__agent__point_of_sale', 'gift')
+            if user.role == CustomUser.Roles.SUPERVISOR:
+                base_winner_query = base_winner_query.filter(ticket__agent__supervisor=user)
 
-        winners_per_pos = (
-            queryset.filter(ticket__game__game_date=today)
-            .values('ticket__agent__point_of_sale__name')
-            .annotate(winners_count=Count('id'))
-            .order_by('-winners_count')
-        )
+            # Check if we have any data for today
+            tickets_count = base_ticket_query.count()
+            winners_count = base_winner_query.filter(ticket__game__game_date=today).count()
+            
+            logger.info(f"DailyReportDownloadView: Found {tickets_count} tickets and {winners_count} winners for {today}")
+            
+            # If no data exists for today, create empty report with informative message
+            if tickets_count == 0:
+                logger.warning(f"DailyReportDownloadView: No tickets found for {today}")
+                # Create empty workbook with informative message
+                ws = wb.create_sheet("EMPTY_REPORT")
+                ws['A1'] = f"Daily Report - {today}"
+                ws['A1'].font = Font(bold=True, size=14)
+                ws['A2'] = "No data available for this date"
+                ws['A3'] = f"Tickets: {tickets_count}, Winners: {winners_count}"
+                
+                response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+                response['Content-Disposition'] = f'attachment; filename=daily_report_{today}.xlsx'
+                wb.save(response)
+                return response
 
-        for row_num, item in enumerate(winners_per_pos, start=4):
-            ws1.cell(row=row_num, column=1, value=item['ticket__agent__point_of_sale__name'])
-            ws1.cell(row=row_num, column=2, value=item['winners_count'])
+            # Sheet 1: EXTRACTION
+            ws1 = wb.create_sheet("EXTRACTION")
+            ws1['A1'] = "Daily Report - EXTRACTION"
+            ws1['A1'].font = Font(bold=True, size=14)
+            ws1['A2'] = f"Date: {today}"
+            
+            # Headers
+            headers = ["ANIMATEUR", "DATE", "TIME LOGIN", "", "CODE DETTAILLANT", "JEU", "TRNS", "MONTANT DE LA MISE", "GIFT"]
+            for col, header in enumerate(headers, 1):
+                ws1.cell(row=3, column=col, value=header)
+                ws1.cell(row=3, column=col).font = Font(bold=True)
 
-        # Sheet 2: Winners per Range
-        ws2 = wb.create_sheet("Winners per Range")
-        ws2['A1'] = "Daily Report - Winners per Range"
-        ws2['A1'].font = Font(bold=True, size=14)
-        ws2['A2'] = f"Date: {today}"
-        ws2['A3'] = "Range"
-        ws2['B3'] = "Winners Count"
-        ws2['A3'].font = Font(bold=True)
-        ws2['B3'].font = Font(bold=True)
 
-        queryset = Winner.objects.select_related('ticket')
-        if user.role == CustomUser.Roles.SUPERVISOR:
-            queryset = queryset.filter(ticket__agent__supervisor=user)
+            # Get extraction data
+            extraction_data = []
+            tickets = base_ticket_query.order_by('created_at')
+            logger.info(f"DailyReportDownloadView: Processing {tickets.count()} tickets for extraction sheet")
+            
+            for ticket in tickets:
+                try:
+                    # Validate ticket has required relationships
+                    if not ticket.agent or not ticket.game:
+                        logger.warning(f"DailyReportDownloadView: Skipping ticket {ticket.id} - missing agent or game")
+                        continue
+                    
+                    # Get login time (using ticket creation time as proxy for login time)
+                    login_time = ticket.created_at.strftime('%H:%M:%S') if ticket.created_at else ""
+                    
+                    # Get gift info if ticket has a winner
+                    gift_name = ""
+                    try:
+                        winner = Winner.objects.get(ticket=ticket)
+                        if winner.gift:
+                            gift_name = winner.gift.name
+                    except Winner.DoesNotExist:
+                        pass
+                    
+                    # Get POS name - safe approach with better error handling
+                    pos_name = ""
+                    try:
+                        # First try daily assignment
+                        if hasattr(ticket.agent, 'get_current_pos'):
+                            current_pos = ticket.agent.get_current_pos(today)
+                            if current_pos:
+                                pos_name = current_pos.name
+                        # Fallback to legacy point_of_sale
+                        elif ticket.agent.point_of_sale:
+                            pos_name = ticket.agent.point_of_sale.name
+                    except Exception as e:
+                        logger.warning(f"DailyReportDownloadView: Error getting POS for agent {ticket.agent.username}: {e}")
+                        pass
+                    
 
-        winners_per_range = (
-            queryset.filter(ticket__game__game_date=today)
-            .annotate(
-                range=Case(
-                    When(ticket__stake__gte=GIFT_RANGES['A']['min'], then=Value('A (50+)')),
-                    When(ticket__stake__gte=GIFT_RANGES['B']['min'], ticket__stake__lt=GIFT_RANGES['A']['min'], then=Value('B (10-50)')),
-                    default=Value('C (5-10)'),
-                    output_field=CharField()
+                    # Game type: "quattro" or "quattroplus"
+                    game_type = "quattroplus" if ticket.Is_quatro_plus else "quattro"
+                    
+                    extraction_data.append([
+                        ticket.agent.username or "",           # ANIMATEUR
+                        ticket.game.game_date.strftime('%Y-%m-%d'),  # DATE
+                        login_time,                      # TIME LOGIN
+                        "",                              # Empty column (col 4)
+                        pos_name,                        # CODE DETTAILLANT
+                        game_type,                       # JEU
+                        ticket.external_ticket_number or "",   # TRNS
+                        float(ticket.stake) if ticket.stake else 0,  # MONTANT DE LA MISE
+                        gift_name                        # GIFT
+                    ])
+                except Exception as e:
+                    logger.error(f"DailyReportDownloadView: Error processing ticket {ticket.id}: {e}")
+                    # Skip problematic tickets
+                    continue
+            
+            logger.info(f"DailyReportDownloadView: Successfully processed {len(extraction_data)} tickets for extraction sheet")
+
+            # Populate extraction sheet
+            for row_num, row_data in enumerate(extraction_data, 4):
+                for col_num, value in enumerate(row_data, 1):
+                    ws1.cell(row=row_num, column=col_num, value=value)
+
+            # Sheet 2: RECAP
+            ws2 = wb.create_sheet("RECAP")
+            ws2['A1'] = "Daily Report - RECAP"
+            ws2['A1'].font = Font(bold=True, size=14)
+            ws2['A2'] = f"Date: {today}"
+            
+            # Headers
+            recap_headers = ["ANIMATEUR", "DATE", "CODE DETTAILLANT", "TOTAL MONTANT DE MISE", "GIFT NAME", "NUMBER OF GIFT DISTRIBUTED"]
+            for col, header in enumerate(recap_headers, 1):
+                ws2.cell(row=3, column=col, value=header)
+                ws2.cell(row=3, column=col).font = Font(bold=True)
+
+
+            # Get recap data - aggregate by agent
+            recap_query = (
+                base_ticket_query
+                .values('agent__username', 'agent__id')
+                .annotate(
+                    total_stake=Sum('stake'),
+                    date=Value(today, output_field=DateField())
                 )
+                .order_by('agent__username')
             )
-            .values('range')
-            .annotate(winners_count=Count('id'))
-            .order_by('range')
-        )
 
-        for row_num, item in enumerate(winners_per_range, start=4):
-            ws2.cell(row=row_num, column=1, value=item['range'])
-            ws2.cell(row=row_num, column=2, value=item['winners_count'])
 
-        # Sheet 3: POS Statistics
-        ws3 = wb.create_sheet("POS Statistics")
-        ws3['A1'] = "Daily Report - POS Statistics"
-        ws3['A1'].font = Font(bold=True, size=14)
-        ws3['A2'] = f"Date: {today}"
-        ws3['A3'] = "POS Name"
-        ws3['B3'] = "Total Tickets"
-        ws3['C3'] = "Total Winners"
-        ws3['D3'] = "Total Stake"
-        ws3['A3'].font = Font(bold=True)
-        ws3['B3'].font = Font(bold=True)
-        ws3['C3'].font = Font(bold=True)
-        ws3['D3'].font = Font(bold=True)
+            recap_data = []
+            logger.info(f"DailyReportDownloadView: Processing {recap_query.count()} agents for recap sheet")
+            
+            for item in recap_query:
+                try:
+                    # Validate agent exists
+                    if not item['agent__id']:
+                        logger.warning(f"DailyReportDownloadView: Skipping recap entry - missing agent ID")
+                        continue
+                        
+                    agent = CustomUser.objects.get(id=item['agent__id'])
+                    if not agent:
+                        logger.warning(f"DailyReportDownloadView: Agent {item['agent__id']} not found")
+                        continue
+                    
+                    pos_name = ""
+                    try:
+                        # First try daily assignment
+                        if hasattr(agent, 'get_current_pos'):
+                            current_pos = agent.get_current_pos(today)
+                            if current_pos:
+                                pos_name = current_pos.name
+                        # Fallback to legacy point_of_sale
+                        elif agent.point_of_sale:
+                            pos_name = agent.point_of_sale.name
+                    except Exception as e:
+                        logger.warning(f"DailyReportDownloadView: Error getting POS for agent {agent.username}: {e}")
+                        pass
+                    
+                    # Get most common gift name for this agent today
+                    agent_winners = base_winner_query.filter(ticket__agent=agent)
+                    gift_name = ""
+                    gift_count = 0
+                    
+                    if agent_winners.exists():
+                        # Get most awarded gift for this agent
+                        gift_counts = {}
+                        for winner in agent_winners:
+                            if winner.gift and winner.gift.name:
+                                gift_name = winner.gift.name
+                                gift_counts[gift_name] = gift_counts.get(gift_name, 0) + 1
+                        
+                        if gift_counts:
+                            gift_name = max(gift_counts.items(), key=lambda x: x[1])[0]
+                            gift_count = gift_counts[gift_name]
+                    
+                    recap_data.append([
+                        item['agent__username'] or "",     # ANIMATEUR
+                        item['date'].strftime('%Y-%m-%d'),  # DATE
+                        pos_name,                    # CODE DETTAILLANT
+                        float(item['total_stake']) if item['total_stake'] else 0,  # TOTAL MONTANT DE MISE
+                        gift_name,                   # GIFT NAME
+                        gift_count                   # NUMBER OF GIFT DISTRIBUTED
+                    ])
+                except Exception as e:
+                    logger.error(f"DailyReportDownloadView: Error processing recap for agent {item.get('agent__id', 'unknown')}: {e}")
+                    # Skip problematic agents
+                    continue
+            
+            logger.info(f"DailyReportDownloadView: Successfully processed {len(recap_data)} agents for recap sheet")
 
-        queryset = PointOfSale.objects
-        if user.role == CustomUser.Roles.SUPERVISOR:
-            queryset = queryset.filter(agents__supervisor=user).distinct()
+            # Populate recap sheet
+            for row_num, row_data in enumerate(recap_data, 4):
+                for col_num, value in enumerate(row_data, 1):
+                    ws2.cell(row=row_num, column=col_num, value=value)
 
-        pos_stats = (
-            queryset
-            .annotate(
-                total_tickets=Count('agents__tickets', filter=Q(agents__tickets__game__game_date=today)),
-                total_winners=Count('agents__tickets__winner', filter=Q(agents__tickets__game__game_date=today)),
-                total_stake=Sum('agents__tickets__stake', filter=Q(agents__tickets__game__game_date=today))
-            )
-            .values('name', 'total_tickets', 'total_winners', 'total_stake')
-        )
 
-        for row_num, item in enumerate(pos_stats, start=4):
-            ws3.cell(row=row_num, column=1, value=item['name'])
-            ws3.cell(row=row_num, column=2, value=item['total_tickets'])
-            ws3.cell(row=row_num, column=3, value=item['total_winners'])
-            ws3.cell(row=row_num, column=4, value=item['total_stake'])
+            # Sheet 3: Winners per POS
+            ws3 = wb.create_sheet("Winners per POS")
+            ws3['A1'] = "Daily Report - Winners per POS"
+            ws3['A1'].font = Font(bold=True, size=14)
+            ws3['A2'] = f"Date: {today}"
+            ws3['A3'] = "Point of Sale"
+            ws3['B3'] = "Winners Count"
+            ws3['A3'].font = Font(bold=True)
+            ws3['B3'].font = Font(bold=True)
 
-        # Sheet 4: Tickets Summary
-        ws4 = wb.create_sheet("Tickets Summary")
-        ws4['A1'] = "Daily Report - Tickets Summary"
-        ws4['A1'].font = Font(bold=True, size=14)
-        ws4['A2'] = f"Date: {today}"
-        ws4['A3'] = "TRNS"
-        ws4['B3'] = "Phone Number"
-        ws4['C3'] = "Stake"
-        ws4['D3'] = "POS"
-        ws4['E3'] = "Is Quattro Plus"
-        # after OCR integration
-        # dettaillat
-        # CRC
-        # age verified
-        ws4['A3'].font = Font(bold=True)
-        ws4['B3'].font = Font(bold=True)
-        ws4['C3'].font = Font(bold=True)
-        ws4['D3'].font = Font(bold=True)
-        ws4['E3'].font = Font(bold=True)
+            try:
+                winners_per_pos = (
+                    base_winner_query.filter(ticket__game__game_date=today)
+                    .values('ticket__agent__point_of_sale__name')
+                    .annotate(winners_count=Count('id'))
+                    .order_by('-winners_count')
+                )
+                
+                logger.info(f"DailyReportDownloadView: Found {winners_per_pos.count()} POS with winners")
+                
+                for row_num, item in enumerate(winners_per_pos, 4):
+                    ws3.cell(row=row_num, column=1, value=item['ticket__agent__point_of_sale__name'] or "Unknown POS")
+                    ws3.cell(row=row_num, column=2, value=item['winners_count'])
+                    
+                logger.info(f"DailyReportDownloadView: Successfully populated winners per POS sheet")
+                
+            except Exception as e:
+                logger.error(f"DailyReportDownloadView: Error populating winners per POS sheet: {e}")
+                ws3.cell(row=4, column=1, value="Error loading winners per POS data")
+                ws3.cell(row=4, column=2, value=str(e))
 
-        queryset = Ticket.objects.filter(game__game_date=today).select_related('agent__point_of_sale')
-        if user.role == CustomUser.Roles.SUPERVISOR:
-            queryset = queryset.filter(agent__supervisor=user)
 
-        tickets_summary = (
-            queryset
-            .values('external_ticket_number', 'phone_number', 'stake', 'agent__point_of_sale__name', 'Is_quatro_plus')
-            .order_by('external_ticket_number')
-        )
+            # Sheet 4: Winners per Range
+            ws4 = wb.create_sheet("Winners per Range")
+            ws4['A1'] = "Daily Report - Winners per Range"
+            ws4['A1'].font = Font(bold=True, size=14)
+            ws4['A2'] = f"Date: {today}"
+            ws4['A3'] = "Range"
+            ws4['B3'] = "Winners Count"
+            ws4['A3'].font = Font(bold=True)
+            ws4['B3'].font = Font(bold=True)
 
-        for row_num, item in enumerate(tickets_summary, start=4):
-            ws4.cell(row=row_num, column=1, value=item['external_ticket_number'])
-            ws4.cell(row=row_num, column=2, value=item['phone_number'])
-            ws4.cell(row=row_num, column=3, value=item['stake'])
-            ws4.cell(row=row_num, column=4, value=item['agent__point_of_sale__name'])
-            ws4.cell(row=row_num, column=5, value=item['Is_quatro_plus'])
+            try:
+                winners_per_range = (
+                    base_winner_query.filter(ticket__game__game_date=today)
+                    .annotate(
+                        range=Case(
+                            When(ticket__stake__gte=GIFT_RANGES['A']['min'], then=Value('A (50+)')),
+                            When(ticket__stake__gte=GIFT_RANGES['B']['min'], ticket__stake__lt=GIFT_RANGES['A']['min'], then=Value('B (10-50)')),
+                            default=Value('C (5-10)'),
+                            output_field=CharField()
+                        )
+                    )
+                    .values('range')
+                    .annotate(winners_count=Count('id'))
+                    .order_by('range')
+                )
+                
+                logger.info(f"DailyReportDownloadView: Found {winners_per_range.count()} ranges with winners")
+                
+                for row_num, item in enumerate(winners_per_range, 4):
+                    ws4.cell(row=row_num, column=1, value=item['range'])
+                    ws4.cell(row=row_num, column=2, value=item['winners_count'])
+                    
+                logger.info(f"DailyReportDownloadView: Successfully populated winners per range sheet")
+                
+            except Exception as e:
+                logger.error(f"DailyReportDownloadView: Error populating winners per range sheet: {e}")
+                ws4.cell(row=4, column=1, value="Error loading winners per range data")
+                ws4.cell(row=4, column=2, value=str(e))
 
-        # Sheet 5: Gift Stock Levels
-        ws5 = wb.create_sheet("Gift Stock Levels")
-        ws5['A1'] = "Daily Report - Gift Stock Levels"
-        ws5['A1'].font = Font(bold=True, size=14)
-        ws5['A2'] = f"Date: {today}"
-        ws5['A3'] = "Gift Name"
-        ws5['B3'] = "Range"
-        ws5['C3'] = "Stock Quantity"
-        ws5['A3'].font = Font(bold=True)
-        ws5['B3'].font = Font(bold=True)
-        ws5['C3'].font = Font(bold=True)
 
-        stock_levels = (
-            Gift.objects.all()
-            .values('name', 'range', 'stock_quantity')
-            .order_by('range', 'name')
-        )
+            # Sheet 5: Tickets Summary
+            ws5 = wb.create_sheet("Tickets Summary")
+            ws5['A1'] = "Daily Report - Tickets Summary"
+            ws5['A1'].font = Font(bold=True, size=14)
+            ws5['A2'] = f"Date: {today}"
+            ws5['A3'] = "TRNS"
+            ws5['B3'] = "Phone Number"
+            ws5['C3'] = "Stake"
+            ws5['D3'] = "POS"
+            ws5['E3'] = "Is Quattro Plus"
+            ws5['A3'].font = Font(bold=True)
+            ws5['B3'].font = Font(bold=True)
+            ws5['C3'].font = Font(bold=True)
+            ws5['D3'].font = Font(bold=True)
+            ws5['E3'].font = Font(bold=True)
 
-        for row_num, item in enumerate(stock_levels, start=4):
-            ws5.cell(row=row_num, column=1, value=item['name'])
-            ws5.cell(row=row_num, column=2, value=item['range'])
-            ws5.cell(row=row_num, column=3, value=item['stock_quantity'])
+            try:
+                tickets_summary = (
+                    base_ticket_query
+                    .values('external_ticket_number', 'phone_number', 'stake', 'agent__point_of_sale__name', 'Is_quatro_plus')
+                    .order_by('external_ticket_number')
+                )
+                
+                logger.info(f"DailyReportDownloadView: Found {tickets_summary.count()} tickets for summary sheet")
+                
+                for row_num, item in enumerate(tickets_summary, 4):
+                    ws5.cell(row=row_num, column=1, value=item['external_ticket_number'] or "")
+                    ws5.cell(row=row_num, column=2, value=item['phone_number'] or "")
+                    ws5.cell(row=row_num, column=3, value=float(item['stake']) if item['stake'] else 0)
+                    ws5.cell(row=row_num, column=4, value=item['agent__point_of_sale__name'] or "Unknown POS")
+                    ws5.cell(row=row_num, column=5, value=item['Is_quatro_plus'])
+                    
+                logger.info(f"DailyReportDownloadView: Successfully populated tickets summary sheet")
+                
+            except Exception as e:
+                logger.error(f"DailyReportDownloadView: Error populating tickets summary sheet: {e}")
+                ws5.cell(row=4, column=1, value="Error loading tickets summary data")
+                ws5.cell(row=4, column=2, value=str(e))
 
-        # Prepare response
-        response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        response['Content-Disposition'] = f'attachment; filename=daily_report_{today}.xlsx'
-        wb.save(response)
-        return response
+            # Prepare response
+            response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            response['Content-Disposition'] = f'attachment; filename=daily_report_{today}.xlsx'
+            wb.save(response)
+            return response
+            
+
+
+        except Exception as e:
+            # Enhanced error logging with detailed context
+            logger.error(f"DailyReportDownloadView error: {str(e)}", exc_info=True)
+            logger.error(f"Error details: Type={type(e).__name__}, Message={str(e)}")
+            
+            # Log user context
+            try:
+                logger.error(f"User: {user.username}, Role: {user.role}")
+            except:
+                logger.error("Could not log user context")
+            
+            # Log query context - only if variables exist
+            try:
+                logger.error(f"Query date: {today}")
+            except:
+                logger.error("Could not log query date")
+            
+
+            # Return a more detailed error response for debugging
+            error_message = f"Error generating daily report: {type(e).__name__}: {str(e)}"
+            error_response = HttpResponse(error_message, status=500)
+            return error_response

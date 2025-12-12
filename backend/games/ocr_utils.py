@@ -47,12 +47,12 @@ def extract_ticket_data(image_path):
             stake_value = stake_match.group(1).replace(',', '.')  # Convert comma to period for float
             extracted_data['stake'] = float(stake_value)
 
-        # CRC pattern
+        # CRC pattern - FIXED: Use capitalized 'CRC' to match Ticket model
         crc_match = re.search(r'CRC[:\s]*([A-Z0-9]+)', full_text, re.IGNORECASE)
         if crc_match:
             extracted_data['CRC'] = crc_match.group(1).strip()[:64]
 
-        # Detaillant pattern - handle "Detaillant", "Détaillant", and variations, capture any text until end of line
+        # Detaillant pattern - FIXED: Use capitalized 'Detaillant' to match Ticket model
         detaillant_match = re.search(r'(?:Detaillant|Détaillant|detaillant|détaillant)[:\s]*([^\n\r]+)', full_text, re.IGNORECASE)
         if detaillant_match:
             extracted_data['Detaillant'] = detaillant_match.group(1).strip()[:100]
@@ -61,3 +61,4 @@ def extract_ticket_data(image_path):
 
     except Exception as e:
         raise ValueError(f"OCR processing failed: {str(e)}")
+

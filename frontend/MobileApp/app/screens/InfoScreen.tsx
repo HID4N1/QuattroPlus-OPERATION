@@ -464,23 +464,11 @@ export default function InfoScreen() {
                             style={styles.giftImage}
                             resizeMode="cover"
                           />
-                          <View style={[
-                            styles.giftRangeBadge,
-                            gift.range === 'A' ? styles.badgePremium : (gift.range === 'B' ? styles.badgeStandard : styles.badgeBasic)
-                          ]}>
-                            <Text style={styles.giftRangeText}>RANGE {gift.range}</Text>
-                          </View>
                           {gift.stock_quantity === 0 && (
                             <View style={styles.stockOverlay}>
                               <Text style={styles.stockText}>Rupture</Text>
                             </View>
                           )}
-                        </View>
-                        <View style={styles.giftInfo}>
-                          <Text style={styles.giftName}>{gift.name}</Text>
-                          <Text style={styles.giftStock}>
-                            {gift.stock_quantity > 0 ? `${gift.stock_quantity} disponible${gift.stock_quantity > 1 ? 's' : ''}` : 'Rupture de stock'}
-                          </Text>
                         </View>
                       </View>
                     </TouchableOpacity>
