@@ -1,8 +1,10 @@
+
 from django.utils import timezone
 from django.db.models import Count
 from games.models import Ticket
-from users.models import PointOfSale
+from users.models import PointOfSale, DailyPOSAssignment
 from quotas.models import Quota, PosLimit
+
 
 
 
@@ -13,10 +15,19 @@ def get_pos_winner_limits(day, quota, equal_distribution=True):
     Uses equal distribution by default, or proportional distribution based on ticket volume.
     Returns a dict: {pos_id: {'A': max_a, 'B': max_b, 'C': max_c}}
     """
-    # Get all active POS
-    active_pos = PointOfSale.objects.filter(active=True)
+    # Get POS that have daily assignments for this day (agents assigned to POS)
+    active_pos = PointOfSale.objects.filter(
+        active=True,
+        daily_assignments__date=day,
+        daily_assignments__is_active=True
+    ).distinct()
     num_pos = active_pos.count()
 
+    if num_pos == 0:
+        # Fallback to all active POS if no daily assignments found
+        active_pos = PointOfSale.objects.filter(active=True)
+        num_pos = active_pos.count()
+        
     if num_pos == 0:
         return {}
 

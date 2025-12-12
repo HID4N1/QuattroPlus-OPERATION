@@ -412,65 +412,86 @@ export default function InfoScreen() {
           <Text style={[styles.sectionTitle, { marginTop: 24, marginBottom: 3 }]}>Cadeaux disponibles</Text>
           <Text style={[styles.helper, { marginTop: 2, marginBottom: 30 }]}>Prouve ton talent, deviens champion de Quatro Plus !</Text>
 
-          {/* gifts section */}
-          <View style={{ flexDirection:'row', flex: 1 }}>
 
-            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
-              {groupedGifts.map((group, index) => {
-              const isLeft = index % 2 === 0;
-              const isMulti = group.length > 1;
-              const groupKey = group[0].range;
-              if (!groupAnimRef[groupKey]) groupAnimRef[groupKey] = new Animated.Value(1);
-              if (!groupPressRef[groupKey]) groupPressRef[groupKey] = new Animated.Value(1);
-              return (
-                <View key={groupKey} style={{ width: isMulti ? '100%' : (groupKey === 'A' ? '100%' : '48%'), marginRight: isLeft && !isMulti ? '4%' : 0, marginBottom: 6 }}>
-                  <TouchableOpacity
-                    activeOpacity={0.92}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Cadeaux ${group.map(g => g.name).join(', ')}`}
-                    onPressIn={() => {
-                      Animated.timing(groupPressRef[groupKey], { toValue: 0.96, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-                    }}
-                    onPressOut={() => {
-                      Animated.spring(groupPressRef[groupKey], { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
-                    }}
-                  >
-                    <Animated.View style={[
-                      isMulti ? styles.giftCardMulti : styles.giftCardLarge,
+          {/* gifts section */}
+          <View style={styles.giftsSection}>
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false} 
+              contentContainerStyle={styles.giftsScrollContent}
+              decelerationRate="fast"
+              snapToAlignment="center"
+            >
+              {availableGifts.map((gift, index) => {
+                const giftKey = gift.id.toString();
+                if (!giftAnimRef[giftKey]) giftAnimRef[giftKey] = new Animated.Value(1);
+                if (!pressScaleRef[giftKey]) pressScaleRef[giftKey] = new Animated.Value(1);
+                
+                return (
+                  <Animated.View 
+                    key={gift.id} 
+                    style={[
+                      styles.giftCardContainer,
                       {
-                        opacity: groupAnimRef[groupKey],
+                        opacity: giftAnimRef[giftKey],
                         transform: [
-                          { translateY: groupAnimRef[groupKey].interpolate({ inputRange: [0,1], outputRange: [12, 0] }) },
-                          { scale: groupPressRef[groupKey] },
+                          { translateY: giftAnimRef[giftKey].interpolate({ inputRange: [0,1], outputRange: [12, 0] }) },
+                          { scale: pressScaleRef[giftKey] },
                         ],
                       },
-                    ] }>
-                      {isMulti ? (
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                          {group.map((gift, idx) => (
-                            <View key={gift.id} style={{ width: '50%', padding: 4 }}>
-                              <Image source={{ uri: gift.image ? `${API_BASE_URL.replace('/api', '')}${gift.image}` : 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=800&auto=format&fit=crop' }} style={[styles.giftImage, { width: '100%', height: groupKey === 'A' ? 160 : 120, borderRadius: 8 }]} />
-                              <Text style={[styles.giftCardText, { fontSize: 16 }]}>{gift.name}</Text>
+                    ]}
+                  >
+                    <TouchableOpacity
+                      activeOpacity={0.92}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Cadeau ${gift.name}`}
+                      onPressIn={() => {
+                        Animated.timing(pressScaleRef[giftKey], { toValue: 0.96, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+                      }}
+                      onPressOut={() => {
+                        Animated.spring(pressScaleRef[giftKey], { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
+                      }}
+                    >
+                      <View style={[
+                        styles.giftCard,
+                        gift.range === 'A' ? styles.giftCardPremium : (gift.range === 'B' ? styles.giftCardStandard : styles.giftCardBasic)
+                      ]}>
+                        <View style={styles.giftImageContainer}>
+                          <Image 
+                            source={{ 
+                              uri: gift.image ? `${API_BASE_URL.replace('/api', '')}${gift.image}` : 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=800&auto=format&fit=crop' 
+                            }} 
+                            style={styles.giftImage}
+                            resizeMode="cover"
+                          />
+                          <View style={[
+                            styles.giftRangeBadge,
+                            gift.range === 'A' ? styles.badgePremium : (gift.range === 'B' ? styles.badgeStandard : styles.badgeBasic)
+                          ]}>
+                            <Text style={styles.giftRangeText}>RANGE {gift.range}</Text>
+                          </View>
+                          {gift.stock_quantity === 0 && (
+                            <View style={styles.stockOverlay}>
+                              <Text style={styles.stockText}>Rupture</Text>
                             </View>
-                          ))}
+                          )}
                         </View>
-                      ) : (
-                        <>
-                          <Image source={{ uri: group[0].image ? `${API_BASE_URL.replace('/api', '')}${group[0].image}` : 'https://images.unsplash.com/photo-1519682337058-a94d519337bc?q=80&w=800&auto=format&fit=crop' }} style={[styles.giftImage, { width: '100%', height: groupKey === 'A' ? 240 : 160, borderRadius: 8 }]} />
-                          <Text style={styles.giftCardText}>{group[0].name}</Text>
-                        </>
-                      )}
-                    </Animated.View>
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
+                        <View style={styles.giftInfo}>
+                          <Text style={styles.giftName}>{gift.name}</Text>
+                          <Text style={styles.giftStock}>
+                            {gift.stock_quantity > 0 ? `${gift.stock_quantity} disponible${gift.stock_quantity > 1 ? 's' : ''}` : 'Rupture de stock'}
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  </Animated.View>
+                );
+              })}
+            </ScrollView>
+            
+            <View style={styles.legalTextContainer}>
+              <Text style={styles.legalText}>Photo non contractuelle</Text>
             </View>
-
-            { <View style={styles.verticalTextContainer}>
-              <Text style={styles.verticalText}>Photo non contractuelle</Text>
-            </View> }
-
           </View>
 
 

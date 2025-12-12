@@ -8,8 +8,9 @@ from django.http import HttpResponse
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment
+
 from games.models import Winner, Ticket, Game, Gift
-from users.models import PointOfSale, CustomUser
+from users.models import PointOfSale, CustomUser, DailyPOSAssignment
 from cores.constants import GIFT_RANGES
 from .models import GiftClaim, GiftStockHistory
 

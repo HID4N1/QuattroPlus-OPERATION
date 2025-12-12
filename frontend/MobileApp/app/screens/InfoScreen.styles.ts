@@ -271,6 +271,7 @@ export const styles = StyleSheet.create({
     marginBottom: 16,
 
   },
+
   giftCardMulti: {
     width: '100%',
     backgroundColor: colors.white,
@@ -282,10 +283,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
     padding: 8,
-  },
-  giftImage: {
-    width: '100%',
-    height: 180,
   },
   logoutButton: {
     paddingHorizontal: 12,
@@ -300,6 +297,7 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 14,
   },
+
   verticalTextContainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -312,7 +310,121 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
+  },
 
+  // Enhanced gifts section styles
+  giftsSection: {
+    marginBottom: 20,
+  },
+  giftsScrollContent: {
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+  },
+  giftCardContainer: {
+    marginHorizontal: 8,
+    width: 200,
+  },
+  giftCard: {
+    backgroundColor: colors.white,
+    borderRadius: 16,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+    overflow: 'hidden',
+    borderWidth: 2,
+  },
+  giftCardPremium: {
+    borderColor: '#FFD700',
+    backgroundColor: 'linear-gradient(135deg, #FFF9E6 0%, #FFFFFF 100%)',
+  },
+  giftCardStandard: {
+    borderColor: '#E5E7EB',
+    backgroundColor: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 100%)',
+  },
+  giftCardBasic: {
+    borderColor: '#E5E7EB',
+    backgroundColor: 'linear-gradient(135deg, #F1F5F9 0%, #FFFFFF 100%)',
+  },
+  giftImageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 140,
+    overflow: 'hidden',
+  },
+  giftImage: {
+    width: '100%',
+    height: '100%',
+  },
+  giftRangeBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: colors.primaryBlue,
+  },
+  badgePremium: {
+    backgroundColor: '#FFD700',
+  },
+  badgeStandard: {
+    backgroundColor: colors.primaryBlue,
+  },
+  badgeBasic: {
+    backgroundColor: '#6B7280',
+  },
+  giftRangeText: {
+    color: colors.white,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  stockOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stockText: {
+    color: colors.white,
+    fontSize: 16,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  giftInfo: {
+    padding: 12,
+    alignItems: 'center',
+  },
+  giftName: {
+    color: colors.textDark,
+    fontWeight: '800',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  giftStock: {
+    color: colors.textLight,
+    fontSize: 12,
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+
+  legalTextContainer: {
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  legalText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '500',
+    opacity: 0.8,
+    fontStyle: 'italic',
   },
   verticalText: {
     fontSize: 16,

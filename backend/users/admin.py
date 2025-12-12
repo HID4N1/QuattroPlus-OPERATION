@@ -1,6 +1,7 @@
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, PointOfSale
+from .models import CustomUser, PointOfSale, DailyPOSAssignment
 
 
 @admin.register(PointOfSale)
@@ -73,5 +74,30 @@ class CustomUserAdmin(UserAdmin):
             if request.user.role == 'ADMIN':
                 kwargs['queryset'] = CustomUser.objects.filter(role='SUPERVISOR')
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+@admin.register(DailyPOSAssignment)
+class DailyPOSAssignmentAdmin(admin.ModelAdmin):
+    """
+    Admin interface for DailyPOSAssignment model.
+    """
+    list_display = ('agent', 'pos', 'date', 'assigned_by', 'is_active', 'created_at')
+    list_filter = ('date', 'pos', 'assigned_by', 'is_active')
+    search_fields = ('agent__username', 'agent__email', 'pos__name')
+    ordering = ('-date', 'agent__username')
+    date_hierarchy = 'date'
+    
+    def get_queryset(self, request):
+        """
+        Filter queryset based on user's role.
+        Admins see all assignments, supervisors see assignments for their agents.
+        """
+        qs = super().get_queryset(request).select_related('agent', 'pos', 'assigned_by')
+        if request.user.role == 'ADMIN':
+            return qs
+        elif request.user.role == 'SUPERVISOR':
+            return qs.filter(agent__supervisor=request.user)
+        return qs.none()
+
 
 admin.site.register(CustomUser, CustomUserAdmin)

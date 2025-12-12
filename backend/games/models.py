@@ -235,6 +235,7 @@ class Ticket(BaseModel):
         else:
             raise ValidationError("External ticket number is required.")
 
+
     def save(self, *args, **kwargs):
         import logging
         logger = logging.getLogger('quattroplus.ticket.model.save')
@@ -246,9 +247,12 @@ class Ticket(BaseModel):
             # Populate winning_numbers from game if available
             if self.game.drawn_numbers:
                 self.winning_numbers = self.game.drawn_numbers
-            # Populate pos from agent if available
-            if self.agent.point_of_sale:
-                self.pos = self.agent.point_of_sale
+            # Populate pos from agent's daily assignment for game date
+            if self.agent:
+                # Get POS from daily assignment for the game date
+                daily_pos = self.agent.get_current_pos(self.game.game_date)
+                if daily_pos:
+                    self.pos = daily_pos
             super().save(*args, **kwargs)
             # Draw numbers immediately after saving ticket
             if not self.game.drawn_numbers:

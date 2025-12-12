@@ -1,3 +1,4 @@
+
 from django.apps import AppConfig
 
 
@@ -6,4 +7,6 @@ class UsersConfig(AppConfig):
     name = 'users'
 
     def ready(self):
-        import users.signals  
+        import users.signals
+        # Initialize daily synchronization if needed
+        # This could be enhanced with Celery for production use
