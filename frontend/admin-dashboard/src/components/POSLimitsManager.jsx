@@ -1,5 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import QuotaService from '../services/QuotaService';
 import AuthService from '../services/AuthService';
@@ -15,90 +16,48 @@ const POSLimitsManager = () => {
   const [editingLimit, setEditingLimit] = useState(null);
   const [currentWinners, setCurrentWinners] = useState({});
   const [calculatedLimits, setCalculatedLimits] = useState({});
+
+
   const [syncing, setSyncing] = useState(false);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false); // eslint-disable-line -- TODO: use this variable when implementing authentication UI
   const [authError, setAuthError] = useState(null);
   const [quotaError, setQuotaError] = useState(null);
 
 
-  useEffect(() => {
-    checkAuthentication();
-  }, []);
-
-  const checkAuthentication = async () => {
+  const fetchCurrentWinners = useCallback(async () => {
     try {
-      const authenticated = AuthService.isAuthenticated();
-      setIsAuthenticated(authenticated);
+      const activePosList = posList.filter(pos => pos.active);
+      if (activePosList.length === 0) {
+        setCurrentWinners({});
+        return;
+      }
+
+      const winnersPromises = activePosList.map(async (pos) => {
+        try {
+          const winners = await QuotaService.getPosCurrentWinners(selectedDate, pos.id);
+          return { posId: pos.id, winners };
+        } catch (error) {
+          console.error(`Error fetching winners for POS ${pos.id}:`, error);
+          return { posId: pos.id, winners: { A: 0, B: 0, C: 0 } };
+        }
+      });
+
+      const winnersResponses = await Promise.all(winnersPromises);
+      const winnersData = {};
       
-      if (!authenticated) {
-        setAuthError('You are not logged in. Please log in to access this page.');
-        return;
-      }
+      winnersResponses.forEach(({ posId, winners }) => {
+        winnersData[posId] = winners;
+      });
 
-      // Verify the token is still valid by checking user profile
-      const user = await AuthService.getCurrentUser();
-      if (!user) {
-        setAuthError('Your session has expired. Please log in again.');
-        setIsAuthenticated(false);
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        window.location.href = '/login';
-        return;
-      }
-
-      setAuthError(null);
-      await fetchData();
+      setCurrentWinners(winnersData);
     } catch (error) {
-      console.error('Authentication check failed:', error);
-      setAuthError('Authentication failed. Please log in again.');
-      setIsAuthenticated(false);
-      window.location.href = '/login';
+      console.error('Error fetching current winners:', error);
+      setCurrentWinners({});
     }
-  };
+  }, [posList, selectedDate]);
 
-  useEffect(() => {
-    if (posList.length > 0 && selectedDate) {
-      fetchDateSpecificData();
-    }
-  }, [selectedDate]);
-
-
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [quotasRes, posListRes] = await Promise.all([
-        QuotaService.listQuotas(),
-        axios.get('http://localhost:8000/api/points-of-sale/', {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
-        })
-      ]);
-
-      setQuotas(quotasRes);
-      setPosList(posListRes.data);
-      await fetchDateSpecificData();
-    } catch (error) {
-      console.error('Error fetching data:', error);
-      if (error.response?.status === 401) {
-        setAuthError('Your session has expired. Please log in again.');
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        window.location.href = '/login';
-      } else if (error.response?.status === 403) {
-        setAuthError('You do not have permission to access this resource.');
-      } else {
-        setAuthError(`Error fetching data: ${error.message}`);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
-
-  const fetchDateSpecificData = async () => {
+  const fetchDateSpecificData = useCallback(async () => {
     try {
       setQuotaError(null);
       const [posLimitsRes, calculatedLimitsRes] = await Promise.all([
@@ -144,39 +103,80 @@ const POSLimitsManager = () => {
       setCalculatedLimits({});
       setCurrentWinners({});
     }
-  };
+  }, [selectedDate, fetchCurrentWinners]);
 
-  const fetchCurrentWinners = async () => {
+  const fetchData = useCallback(async () => {
     try {
-      const activePosList = posList.filter(pos => pos.active);
-      if (activePosList.length === 0) {
-        setCurrentWinners({});
+      setLoading(true);
+      const [quotasRes, posListRes] = await Promise.all([
+        QuotaService.listQuotas(),
+        axios.get('http://localhost:8000/api/points-of-sale/', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+          }
+        })
+      ]);
+
+      setQuotas(quotasRes);
+      setPosList(posListRes.data);
+      await fetchDateSpecificData();
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      if (error.response?.status === 401) {
+        setAuthError('Your session has expired. Please log in again.');
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+      } else if (error.response?.status === 403) {
+        setAuthError('You do not have permission to access this resource.');
+      } else {
+        setAuthError(`Error fetching data: ${error.message}`);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchDateSpecificData]);
+
+  const checkAuthentication = useCallback(async () => {
+    try {
+      const authenticated = AuthService.isAuthenticated();
+      setIsAuthenticated(authenticated);
+      
+      if (!authenticated) {
+        setAuthError('You are not logged in. Please log in to access this page.');
         return;
       }
 
-      const winnersPromises = activePosList.map(async (pos) => {
-        try {
-          const winners = await QuotaService.getPosCurrentWinners(selectedDate, pos.id);
-          return { posId: pos.id, winners };
-        } catch (error) {
-          console.error(`Error fetching winners for POS ${pos.id}:`, error);
-          return { posId: pos.id, winners: { A: 0, B: 0, C: 0 } };
-        }
-      });
+      // Verify the token is still valid by checking user profile
+      const user = await AuthService.getCurrentUser();
+      if (!user) {
+        setAuthError('Your session has expired. Please log in again.');
+        setIsAuthenticated(false);
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+        return;
+      }
 
-      const winnersResponses = await Promise.all(winnersPromises);
-      const winnersData = {};
-      
-      winnersResponses.forEach(({ posId, winners }) => {
-        winnersData[posId] = winners;
-      });
-
-      setCurrentWinners(winnersData);
+      setAuthError(null);
+      await fetchData();
     } catch (error) {
-      console.error('Error fetching current winners:', error);
-      setCurrentWinners({});
+      console.error('Authentication check failed:', error);
+      setAuthError('Authentication failed. Please log in again.');
+      setIsAuthenticated(false);
+      window.location.href = '/login';
     }
-  };
+  }, [fetchData]);
+
+  useEffect(() => {
+    checkAuthentication();
+  }, [checkAuthentication]);
+
+  useEffect(() => {
+    if (posList.length > 0 && selectedDate) {
+      fetchDateSpecificData();
+    }
+  }, [selectedDate, posList.length, fetchDateSpecificData]);
 
   const handleSyncLimits = async () => {
     try {

@@ -1,4 +1,5 @@
 
+
 import React, { useEffect, useState } from 'react';
 import QuotaService from '../services/QuotaService';
 import './styles/QuotaControl.css';
@@ -19,16 +20,17 @@ const QuotaControl = () => {
     target_c: 0
   });
 
-  const [projectionData, setProjectionData] = useState([]);
-  const [distributionStats, setDistributionStats] = useState({});
-  const [giftDistributionStats, setGiftDistributionStats] = useState({});
-  const [stockAlerts, setStockAlerts] = useState([]);
 
+  const [projectionData, setProjectionData] = useState([]); // eslint-disable-line -- TODO: use this variable when implementing projection feature
+  const [distributionStats, setDistributionStats] = useState({});
+  const [giftDistributionStats, setGiftDistributionStats] = useState({}); // eslint-disable-line -- TODO: use this variable when implementing gift distribution feature
+  const [stockAlerts, setStockAlerts] = useState([]);
 
   useEffect(() => {
     fetchQuotaData();
     fetchDistributionStats();
   }, []);
+
 
 
   const fetchQuotaData = async () => {
