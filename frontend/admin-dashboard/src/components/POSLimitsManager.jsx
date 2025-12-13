@@ -1,6 +1,7 @@
 
 
-import React, { useState, useEffect, useCallback } from 'react';
+
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import QuotaService from '../services/QuotaService';
 import AuthService from '../services/AuthService';
@@ -18,11 +19,47 @@ const POSLimitsManager = () => {
   const [calculatedLimits, setCalculatedLimits] = useState({});
 
 
+
   const [syncing, setSyncing] = useState(false);
 
   const [isAuthenticated, setIsAuthenticated] = useState(false); // eslint-disable-line -- TODO: use this variable when implementing authentication UI
   const [authError, setAuthError] = useState(null);
   const [quotaError, setQuotaError] = useState(null);
+
+
+
+
+
+  // Request management to prevent looping
+  const abortControllerRef = useRef(null);
+  const debounceTimerRef = useRef(null);
+  const previousSelectedDateRef = useRef(null);
+  const fetchInProgressRef = useRef(false);
+
+
+  // Cleanup function for abort controller
+  const cleanupRequests = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+  }, []);
+
+  // Debounced fetch function to prevent rapid successive calls
+  const debouncedFetchData = useCallback((date) => {
+    // Clear existing timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Set new timer with 500ms delay
+    debounceTimerRef.current = setTimeout(() => {
+      setSelectedDate(date);
+    }, 500);
+  }, []);
+
 
 
   const fetchCurrentWinners = useCallback(async () => {
@@ -38,38 +75,98 @@ const POSLimitsManager = () => {
           const winners = await QuotaService.getPosCurrentWinners(selectedDate, pos.id);
           return { posId: pos.id, winners };
         } catch (error) {
-          console.error(`Error fetching winners for POS ${pos.id}:`, error);
+          console.warn(`Error fetching winners for POS ${pos.id}:`, error);
           return { posId: pos.id, winners: { A: 0, B: 0, C: 0 } };
         }
       });
 
-      const winnersResponses = await Promise.all(winnersPromises);
+      const winnersResponses = await Promise.allSettled(winnersPromises);
       const winnersData = {};
       
-      winnersResponses.forEach(({ posId, winners }) => {
-        winnersData[posId] = winners;
+      winnersResponses.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          const { posId, winners } = result.value;
+          winnersData[posId] = winners;
+        } else {
+          // Use fallback for failed promises
+          const posId = activePosList[index]?.id;
+          if (posId) {
+            winnersData[posId] = { A: 0, B: 0, C: 0 };
+          }
+        }
       });
 
       setCurrentWinners(winnersData);
     } catch (error) {
-      console.error('Error fetching current winners:', error);
+      console.warn('Error fetching current winners:', error);
       setCurrentWinners({});
     }
   }, [posList, selectedDate]);
 
+
   const fetchDateSpecificData = useCallback(async () => {
     try {
       setQuotaError(null);
-      const [posLimitsRes, calculatedLimitsRes] = await Promise.all([
-        QuotaService.getPosLimits(selectedDate),
-        QuotaService.getPosCalculatedLimits(selectedDate)
-      ]);
-
+      
+      // Get POS limits first (this should work even without quota)
+      const posLimitsRes = await QuotaService.getPosLimits(selectedDate);
       setPosLimits(posLimitsRes);
-      setCalculatedLimits(calculatedLimitsRes);
+
+      // Try to get calculated limits with better error handling
+      try {
+        const calculatedLimitsRes = await QuotaService.getPosCalculatedLimits(selectedDate);
+        
+        // Check if the response contains an error
+        if (calculatedLimitsRes.error_code === 'NO_QUOTA_FOUND') {
+          setQuotaError({
+            type: 'no_quota',
+            message: `No quota exists for ${new Date(selectedDate).toLocaleDateString()}. You need to create a quota before setting POS limits.`,
+            date: selectedDate
+          });
+          setCalculatedLimits({});
+        } else if (calculatedLimitsRes.data) {
+          setCalculatedLimits(calculatedLimitsRes.data);
+        } else {
+          setCalculatedLimits({});
+        }
+      } catch (calcError) {
+        // Handle calculated limits errors gracefully
+        if (calcError.response?.status === 404) {
+          const errorData = calcError.response.data;
+          if (errorData?.error_code === 'NO_QUOTA_FOUND') {
+            setQuotaError({
+              type: 'no_quota',
+              message: `No quota exists for ${new Date(selectedDate).toLocaleDateString()}. You need to create a quota before setting POS limits.`,
+              date: selectedDate
+            });
+          } else {
+            setQuotaError({
+              type: 'quota_not_found',
+              message: `Quota not found for ${new Date(selectedDate).toLocaleDateString()}`,
+              date: selectedDate
+            });
+          }
+        } else if (calcError.response?.status === 400) {
+          setQuotaError({
+            type: 'invalid_date',
+            message: 'Invalid date format. Please check the selected date.',
+            date: selectedDate
+          });
+        } else {
+          setQuotaError({
+            type: 'calculation_error',
+            message: `Error calculating limits: ${calcError.message}`,
+            date: selectedDate
+          });
+        }
+        setCalculatedLimits({});
+      }
+
+      // Fetch current winners (this can fail gracefully)
       await fetchCurrentWinners();
+      
     } catch (error) {
-      console.error('Error fetching date-specific data:', error);
+      console.warn('Error fetching date-specific data:', error);
 
       if (error.response?.status === 401) {
         setAuthError('Your session has expired. Please log in again.');
@@ -79,31 +176,22 @@ const POSLimitsManager = () => {
         return;
       } else if (error.response?.status === 403) {
         setAuthError('You do not have permission to access this resource.');
-      } else if (error.response?.status === 404) {
-        // Check if it's a quota not found error
-        if (error.response.data?.error && error.response.data.error.includes('No quota found')) {
-          setQuotaError({
-            type: 'no_quota',
-            message: `No quota exists for ${new Date(selectedDate).toLocaleDateString()}. You need to create a quota before setting POS limits.`,
-            date: selectedDate
-          });
-        } else {
-          setAuthError('The requested resource was not found. Please check your permissions.');
-        }
-      } else if (error.response?.data?.error && error.response.data.error.includes('No quota found')) {
+      } else {
         setQuotaError({
-          type: 'no_quota',
-          message: `No quota exists for ${new Date(selectedDate).toLocaleDateString()}. You need to create a quota before setting POS limits.`,
+          type: 'general_error',
+          message: `Error fetching data: ${error.message}`,
           date: selectedDate
         });
-      } else {
-        setAuthError(`Error fetching date-specific data: ${error.message}`);
       }
+      
+      // Set safe defaults on error
       setPosLimits([]);
       setCalculatedLimits({});
       setCurrentWinners({});
     }
   }, [selectedDate, fetchCurrentWinners]);
+
+
 
   const fetchData = useCallback(async () => {
     try {
@@ -121,6 +209,13 @@ const POSLimitsManager = () => {
 
       setQuotas(quotasRes);
       setPosList(posListRes.data);
+
+
+      // Reset previous date to trigger fresh data fetch
+      previousSelectedDateRef.current = null;
+      
+      // Manually trigger fetchDateSpecificData without dependency
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       await fetchDateSpecificData();
 
     } catch (error) {
@@ -138,7 +233,8 @@ const POSLimitsManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [fetchDateSpecificData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty to prevent circular dependency issues
 
   const checkAuthentication = useCallback(async () => {
     try {
@@ -172,15 +268,36 @@ const POSLimitsManager = () => {
     }
   }, [fetchData]);
 
+
+
+
+
   useEffect(() => {
     checkAuthentication();
   }, [checkAuthentication]);
 
   useEffect(() => {
-    if (posList.length > 0 && selectedDate) {
-      fetchDateSpecificData();
+    // Only fetch data if we have POS list, a selected date, and the date has actually changed
+    if (posList.length > 0 && selectedDate && 
+        previousSelectedDateRef.current !== selectedDate && 
+        !fetchInProgressRef.current) {
+      
+      fetchInProgressRef.current = true;
+      previousSelectedDateRef.current = selectedDate;
+      
+      fetchDateSpecificData().finally(() => {
+        fetchInProgressRef.current = false;
+      });
     }
-  }, [selectedDate, posList.length, fetchDateSpecificData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate, posList.length]); // Intentionally excluding fetchDateSpecificData to prevent circular dependencies
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      cleanupRequests();
+    };
+  }, [cleanupRequests]);
 
   const handleSyncLimits = async () => {
     try {
@@ -318,12 +435,15 @@ const POSLimitsManager = () => {
           <p className="pos-limits-subtitle">Manage winner limits for each Point of Sale</p>
           
           <div className="pos-limits-controls">
+
+
             <div className="pos-limits-date">
               <label>Date:</label>
               <input
                 type="date"
                 value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
+                onChange={(e) => debouncedFetchData(e.target.value)}
+                disabled={fetchInProgressRef.current}
               />
             </div>
             
@@ -343,11 +463,18 @@ const POSLimitsManager = () => {
               Redistribute
             </button>
             
+
             <button
-              onClick={fetchDateSpecificData}
+              onClick={() => {
+                // Reset the previous date reference to force a refresh
+                previousSelectedDateRef.current = null;
+                // Use debounced fetch to prevent rapid successive calls
+                debouncedFetchData(selectedDate);
+              }}
               className="pos-limits-button pos-limits-button--refresh"
+              disabled={fetchInProgressRef.current}
             >
-              Refresh
+              {fetchInProgressRef.current ? 'Refreshing...' : 'Refresh'}
             </button>
           </div>
         </div>

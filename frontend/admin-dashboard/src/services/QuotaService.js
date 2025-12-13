@@ -45,10 +45,15 @@ class QuotaService {
         );
     }
 
+
     async getCurrentStatus(posId = null) {
         try {
             const params = posId ? { pos: posId } : {};
             const response = await this.client.get('current-status/', { params });
+            // Handle both old and new response formats
+            if (response.data.success !== undefined) {
+                return response.data.data || [];
+            }
             return response.data;
         } catch (error) {
             console.error('Error fetching quota current status:', error);
@@ -56,9 +61,14 @@ class QuotaService {
         }
     }
 
+
     async listQuotas() {
         try {
             const response = await this.client.get('list-quotas/');
+            // Handle both old and new response formats
+            if (response.data.success !== undefined) {
+                return response.data.data || [];
+            }
             return response.data;
         } catch (error) {
             console.error('Error fetching quotas:', error);
@@ -144,9 +154,14 @@ class QuotaService {
     }
 
     // POS Limits methods
+
     async getPosLimits(day) {
         try {
             const response = await this.client.get('pos-limits/', { params: { day } });
+            // Handle both old and new response formats
+            if (response.data.success !== undefined) {
+                return response.data.data || [];
+            }
             return response.data;
         } catch (error) {
             console.error('Error fetching POS limits:', error);
@@ -184,12 +199,24 @@ class QuotaService {
         }
     }
 
+
     async getPosCalculatedLimits(day) {
         try {
             const response = await this.client.get('pos-calculated-limits/', { params: { day } });
+            
+            // Check if response contains an error
+            if (response.data.error_code) {
+                // Return the error data structure for frontend handling
+                return response.data;
+            }
+            
             return response.data;
         } catch (error) {
-            console.error('Error fetching calculated limits:', error);
+            console.warn('Error fetching calculated limits:', error);
+            // Return structured error for frontend handling
+            if (error.response?.data) {
+                return error.response.data;
+            }
             throw error;
         }
     }
@@ -216,12 +243,56 @@ class QuotaService {
         }
     }
 
+
     async redistributeDayLimits(day) {
         try {
             const response = await this.client.post('redistribute-day-limits/', { day });
             return response.data;
         } catch (error) {
             console.error('Error redistributing day limits:', error);
+            throw error;
+        }
+    }
+
+    async getGiftDistributionStats() {
+        try {
+            const response = await this.client.get('gift-distribution-stats/');
+            // Handle both old and new response formats
+            if (response.data.success !== undefined) {
+                return response.data.data || {
+                    distribution: {},
+                    giftDistribution: {},
+                    stockAlerts: []
+                };
+            }
+            return response.data;
+        } catch (error) {
+            console.error('Error fetching gift distribution stats:', error);
+            // Return safe defaults instead of throwing
+            return {
+                distribution: {},
+                giftDistribution: {},
+                stockAlerts: []
+            };
+        }
+    }
+
+    async healthCheck() {
+        try {
+            const response = await this.client.get('health-check/');
+            return response.data;
+        } catch (error) {
+            console.error('Error performing health check:', error);
+            throw error;
+        }
+    }
+
+    async cleanupOrphanedLimits() {
+        try {
+            const response = await this.client.post('cleanup-orphaned-limits/');
+            return response.data;
+        } catch (error) {
+            console.error('Error cleaning up orphaned limits:', error);
             throw error;
         }
     }

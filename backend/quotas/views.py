@@ -257,25 +257,40 @@ class QuotaViewSet(viewsets.ViewSet):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+
     @action(detail=False, methods=['get'], url_path='pos-calculated-limits')
     def get_pos_calculated_limits(self, request):
         """GET /api/quotas/pos-calculated-limits/ - Get calculated limits for all POS on a specific day"""
         day = request.query_params.get('day')
         if not day:
-            return Response({'error': 'day parameter is required'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({
+                'error': 'day parameter is required',
+                'error_code': 'MISSING_DAY_PARAMETER',
+                'data': {}
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             from datetime import datetime
             day_date = datetime.fromisoformat(day).date()
             quota = Quota.objects.filter(day=day_date).first()
             if not quota:
-                return Response({'error': 'No quota found for this day'}, status=status.HTTP_404_NOT_FOUND)
-
+                return Response({
+                    'error': f'No quota found for day {day_date}',
+                    'error_code': 'NO_QUOTA_FOUND',
+                    'data': {}
+                }, status=status.HTTP_404_NOT_FOUND)
 
             calculated_limits = get_pos_winner_limits(day_date, quota)
-            return Response(calculated_limits)
+            return Response({
+                'data': calculated_limits,
+                'quota_found': True
+            })
         except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({
+                'error': f'Error calculating POS limits: {str(e)}',
+                'error_code': 'CALCULATION_ERROR',
+                'data': {}
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
     @action(detail=False, methods=['post'], url_path='sync-pos-limits')

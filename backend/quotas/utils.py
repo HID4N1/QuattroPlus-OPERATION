@@ -3,6 +3,7 @@ from cores.constants import GIFT_RANGES, RANGE_PERCENTAGES
 from games.models import Winner, Ticket, Gift
 from django.db.models import Sum
 import math
+import datetime
 
 def calculate_gift_ratios():
     """
@@ -99,12 +100,13 @@ def get_current_status():
         })
     return status
 
+
 def ensure_total_winners():
     """
     Ensure total targets sum to campaign total by distributing evenly across days.
     The total campaign winners is the sum of all gift stock quantities.
     """
-    total_winners = Gift.objects.aggregate(total=models.Sum('stock_quantity'))['total'] or 0
+    total_winners = Gift.objects.aggregate(total=Sum('stock_quantity'))['total'] or 0
 
     quotas = Quota.objects.all().order_by('day')
     num_days = quotas.count()

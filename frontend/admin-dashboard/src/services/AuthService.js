@@ -3,7 +3,7 @@ import axios from 'axios';
 
 
 
-const API_BASE_URL = process.env.REACT_APP_API_URL + '/';
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000/api';
 const API_TIMEOUT = parseInt(process.env.REACT_APP_API_TIMEOUT) || 30000;
 const SESSION_TIMEOUT = parseInt(process.env.REACT_APP_SESSION_TIMEOUT) || 3600000;
 
@@ -43,9 +43,9 @@ class AuthService {
                     const refreshToken = localStorage.getItem('refresh_token');
                     if (refreshToken) {
                         try {
-                            const refreshResponse = await axios.post(`${API_BASE_URL}auth/refresh/`, {
+                            const refreshResponse = await this.client.post('/auth/refresh/', {
                                 refresh: refreshToken,
-                            });
+                              });                              
                             const newAccessToken = refreshResponse.data.access;
                             localStorage.setItem('access_token', newAccessToken);
                             error.config.headers.Authorization = `Bearer ${newAccessToken}`;
@@ -68,17 +68,17 @@ class AuthService {
 
     async login(credentials) {
         try {
-            const response = await axios.post(`${API_BASE_URL}auth/login/`, credentials);
-            const { access, refresh, role } = response.data;
-            localStorage.setItem('access_token', access);
-            localStorage.setItem('refresh_token', refresh);
-            return { ...response.data, role };
+          const response = await this.client.post('/auth/login/', credentials);
+          const { access, refresh, role } = response.data;
+          localStorage.setItem('access_token', access);
+          localStorage.setItem('refresh_token', refresh);
+          return { ...response.data, role };
         } catch (error) {
-            console.error('Login error:', error);
-            throw error;
+          console.error('Login error:', error);
+          throw error;
         }
-    }
-
+      }
+      
     async logout() {
         try {
             await this.client.post('auth/logout/');
