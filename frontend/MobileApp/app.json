@@ -2,6 +2,7 @@
   "expo": {
     "name": "QuattroPlus",
     "slug": "QuattroPlus",
+    "API_URL": "https://server.quattroplus.ma/api",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/quatro-logo.png",
