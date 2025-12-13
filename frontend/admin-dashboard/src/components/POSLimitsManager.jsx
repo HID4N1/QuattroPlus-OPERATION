@@ -108,18 +108,21 @@ const POSLimitsManager = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+  
       const [quotasRes, posListRes] = await Promise.all([
         QuotaService.listQuotas(),
-        axios.get('http://localhost:8000/api/points-of-sale/', {
+        axios.get(`${process.env.REACT_APP_API_URL}/points-of-sale/`, {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
-        })
+            Authorization: `Bearer ${localStorage.getItem('access_token')}`,
+          },
+        }),
       ]);
+  
 
       setQuotas(quotasRes);
       setPosList(posListRes.data);
       await fetchDateSpecificData();
+
     } catch (error) {
       console.error('Error fetching data:', error);
       if (error.response?.status === 401) {
@@ -156,7 +159,8 @@ const POSLimitsManager = () => {
         localStorage.removeItem('refresh_token');
         window.location.href = '/login';
         return;
-      }
+      } 
+
 
       setAuthError(null);
       await fetchData();
