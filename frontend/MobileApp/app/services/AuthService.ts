@@ -1,6 +1,6 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { API_BASE_URL} from './config';
+import {API_BASE_URL} from './config';
 import { Platform } from 'react-native';
 
 
@@ -8,6 +8,7 @@ export const AuthService = {
   async login(username: string, password: string) {
     try {
       const baseUrl = API_BASE_URL;
+      console.log("LOGIN API URL =", `${baseUrl}/auth/login/`);
       const response = await axios.post(`${baseUrl}/auth/login/`, {
         username,
         password,
@@ -20,13 +21,25 @@ export const AuthService = {
 
       return { success: true, role: response.data.role };
     } catch (error: any) {
-      if (error.response && error.response.data && error.response.data.error) {
-        throw new Error(error.response.data.error);
-      } else {
-        throw new Error('Login failed. Please try again.');
+      console.log("LOGIN ERROR FULL OBJECT:", error);
+    
+      if (error.response) {
+        console.log("RESPONSE STATUS:", error.response.status);
+        console.log("RESPONSE DATA:", error.response.data);
+        throw new Error(
+          error.response.data?.error || "Server responded with an error"
+        );
       }
+    
+      if (error.request) {
+        console.log("NO RESPONSE RECEIVED:", error.request);
+        throw new Error("No response from server (network / SSL issue)");
+      }
+    
+      console.log("ERROR MESSAGE:", error.message);
+      throw new Error(error.message || "Unknown login error");
     }
-  },
+  },    
 
   async getProfile() {
     try {

@@ -3,9 +3,16 @@
 // export const API_BASE_URL = 'http://192.168.100.126:8000/api';  //cafe passage
 //export const API_BASE_URL = 'http://192.168.1.205:8000/api';  //cafe kandy
 //export const API_BASE_URL = 'http://192.168.11.140:8000/api';  //Home
-//export const API_BASE_URL = 'http://192.168.11.123:8000/api';  //Local development
 //export const API_BASE_URL = 'http://192.168.100.217:8000/api';  //Local development
-export const API_BASE_URL = "https://server.quattroplus.ma/api";
+import Constants from "expo-constants";
+
+export const API_BASE_URL =
+  Constants.expoConfig?.extra?.API_BASE_URL ??
+  "https://server.quattroplus.ma/api";
+
+  console.log("API_BASE_URL =", API_BASE_URL);
+
+
 
 
 
