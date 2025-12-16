@@ -34,12 +34,12 @@ class Game(BaseModel):
         try:
             quota = Quota.objects.get(day=today)
         except Quota.DoesNotExist:
-            # Create default quota if not exists
             quota = Quota.objects.get_or_create(day=today, defaults={
-                'target': 25,
-                'target_a': 2,
-                'target_b': 7,
-                'target_c': 16
+                'target': 100,
+                'target_a': 20,
+                'target_b': 30,
+                'target_c': 50,
+                'win_probability': 50.00
             })[0]
 
         # Determine gift range based on stake
@@ -67,28 +67,18 @@ class Game(BaseModel):
         self.ticket.winning_numbers = self.drawn_numbers
         self.ticket.save()
 
+
     def _should_allow_win(self, quota, gift_range, today, is_quatro_plus):
         """
-        Enhanced logic to determine if a win should be allowed based on:
-        1. Global quota limits
-        2. Equal POS distribution
-        3. Gift stock availability
+        Simplified logic to determine if a win should be allowed based on:
+        1. Win probability only
+        2. Gift stock availability (essential)
         """
-        # Check global quota limits
-        range_actual = getattr(quota, f'actual_{gift_range.lower()}')
-        range_target = getattr(quota, f'target_{gift_range.lower()}')
-        if range_actual >= range_target:
-            return False
-
-        # Check gift stock availability
+        # Only check gift stock availability (essential)
         if not Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
             return False
 
-        # Check equal POS distribution
-        pos_id = self.ticket.pos_id if self.ticket.pos else None
-        if pos_id:
-            return self._check_equal_pos_distribution(quota, gift_range, pos_id, today)
-        
+        # Win is determined purely by probability - no quota or POS limits
         return True
 
 

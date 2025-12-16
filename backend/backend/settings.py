@@ -35,23 +35,23 @@ DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 ALLOWED_HOSTS = [host.strip() for host in os.getenv('ALLOWED_HOSTS', '').split(',') if host.strip()]
 
 
+# ======================
+# CORS / CSRF CONFIG
+# ======================
 
-# CORS settings
-# Get origins from environment variables
-env_origins = [origin.strip() for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if origin.strip()]
-
-# Default development origins
-development_origins = [
-    'http://localhost:3000',      # React development server
-    'http://127.0.0.1:3000',     # React development server (alternative)
-    'http://localhost:19006',     # Expo/React Native development server
-    'http://127.0.0.1:19006',    # Expo/React Native development server (alternative)
-    'http://localhost:8081',      # React Native Metro bundler
-    'http://127.0.0.1:8081',     # React Native Metro bundler (alternative)
+# CORS Allowed Origins
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
 ]
-
-# Combine environment and development origins
-CORS_ALLOWED_ORIGINS = env_origins + development_origins
+# CSRF Trusted Origins
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+CORS_ALLOW_CREDENTIALS = True
 
 # Remove duplicates while preserving order
 seen = set()
@@ -104,8 +104,8 @@ AUTH_USER_MODEL = 'users.CustomUser'
 
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -199,18 +199,22 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [
-    BASE_DIR / 'static',
-]
+# Static files (served by Nginx in production)
+STATIC_URL = os.getenv("STATIC_URL", "/static/")
+STATIC_ROOT = os.getenv("STATIC_ROOT", "/var/www/QuattroPlus-OPERATION/backend/staticfiles")
 
-# Media files configuration
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# Only include STATICFILES_DIRS in development, not in production
+if DEBUG:
+    STATICFILES_DIRS = [BASE_DIR / "static"]
 
-# Ticket image storage settings
-TICKET_IMAGES_DIR = MEDIA_ROOT / 'tickets'
+from pathlib import Path
+
+
+MEDIA_URL = os.getenv("MEDIA_URL", "/media/")
+MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", "/var/www/QuattroPlus-OPERATION/backend/media"))
+
+# Ticket image folder
+TICKET_IMAGES_DIR = MEDIA_ROOT / "tickets"
 
 
 # Default primary key field type

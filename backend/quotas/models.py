@@ -53,6 +53,12 @@ class Quota(BaseModel):
     )
     carry_forward = models.PositiveIntegerField(default=0)  # Unused quotas carried to future days
     carry_forward_available = models.BooleanField(default=False)  # Has unused quotas to distribute
+    win_probability = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=50.00,
+        help_text="Percentage chance (0-100) of allowing a win, overriding strict quota limits"
+    )
 
     class Meta:
         ordering = ['day']
