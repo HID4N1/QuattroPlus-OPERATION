@@ -53,10 +53,10 @@ class Game(BaseModel):
 
         # Enhanced assignment logic with equal POS distribution
         should_win = self._should_allow_win(quota, gift_range, today, is_quatro_plus)
-        
+
         if should_win:
-            # Allow winning draw
-            self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+            # Force winning draw based on game type
+            self._force_winning_draw(is_quatro_plus, min_matches)
             self._process_win(quota, gift_range, min_matches)
         else:
             # Force losing draw
@@ -70,16 +70,32 @@ class Game(BaseModel):
 
     def _should_allow_win(self, quota, gift_range, today, is_quatro_plus):
         """
-        Simplified logic to determine if a win should be allowed based on:
-        1. Win probability only
-        2. Gift stock availability (essential)
+        Determine if a win should be allowed based on:
+        1. Quota limits for the gift range (hard limit)
+        2. Win probability from quota
+        3. Gift stock availability (essential)
         """
-        # Only check gift stock availability (essential)
+        import random
+
+        # Check gift stock availability (essential)
         if not Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
             return False
 
-        # Win is determined purely by probability - no quota or POS limits
-        return True
+        # Check if quota target for this range has been met (hard limit)
+        target_attr = f'target_{gift_range.lower()}'
+        actual_attr = f'actual_{gift_range.lower()}'
+        target = getattr(quota, target_attr, 0)
+        actual = getattr(quota, actual_attr, 0)
+
+        if actual >= target:
+            return False  # Quota for this range is already met
+
+        # Check win probability
+        probability = float(quota.win_probability)
+        if random.random() * 100 < probability:
+            return True
+        else:
+            return False
 
 
 
@@ -128,10 +144,10 @@ class Game(BaseModel):
         Draw numbers that ensure the ticket loses while maintaining game integrity.
         """
         import random
-        
+
         ticket_numbers = set(self.ticket.numbers)
         min_matches = 2 if is_quatro_plus else 4
-        
+
         # Try to draw numbers with fewer matches than required
         attempts = 0
         while attempts < 100:
@@ -148,6 +164,32 @@ class Game(BaseModel):
         else:
             # Fallback: draw randomly
             self.drawn_numbers = random.sample(GAME_RULES['number_pool'], GAME_RULES['draw_count'])
+
+    def _force_winning_draw(self, is_quatro_plus, min_matches):
+        """
+        Draw numbers that ensure the ticket wins based on game type.
+        """
+        import random
+
+        ticket_numbers = self.ticket.numbers
+
+        if is_quatro_plus:
+            # For quatro plus: ensure at least min_matches (2) numbers match
+            # Keep the ticket numbers and replace some to ensure winning
+            drawn = ticket_numbers.copy()
+            # Replace some numbers to ensure we have at least min_matches matches
+            num_to_replace = GAME_RULES['draw_count'] - min_matches
+            if num_to_replace > 0:
+                # Get numbers not in ticket to replace with
+                available_numbers = [n for n in GAME_RULES['number_pool'] if n not in ticket_numbers]
+                if len(available_numbers) >= num_to_replace:
+                    replace_indices = random.sample(range(GAME_RULES['draw_count']), num_to_replace)
+                    for i, idx in enumerate(replace_indices):
+                        drawn[idx] = available_numbers[i]
+            self.drawn_numbers = drawn
+        else:
+            # For regular quatro: exact match required
+            self.drawn_numbers = ticket_numbers.copy()
 
     def _process_win(self, quota, gift_range, min_matches):
         """

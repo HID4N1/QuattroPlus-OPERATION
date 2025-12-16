@@ -179,3 +179,4 @@ expo-env.d.ts
 .env.production.local
 
 *.md
+/staticfiles/
