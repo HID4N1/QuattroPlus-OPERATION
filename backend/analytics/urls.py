@@ -11,5 +11,6 @@ urlpatterns = [
     path('gift-stock-levels/', GiftStockLevelsView.as_view(), name='gift-stock-levels'),
     path('gift-stock-history/', GiftStockHistoryView.as_view(), name='gift-stock-history'),
     path('gift-statistics/', GiftStatisticsView.as_view(), name='gift-statistics'),
-    path('daily-report/', DailyReportDownloadView.as_view(), name='daily-report'),
+    path('report/', DailyReportDownloadView.as_view(), name='report'),
+    path('report/<str:date>/', DailyReportDownloadView.as_view(), name='report-with-date'),
 ]

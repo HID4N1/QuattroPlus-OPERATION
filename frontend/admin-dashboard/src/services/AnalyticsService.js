@@ -135,20 +135,29 @@ class AnalyticsService {
         }
     }
 
-    async downloadDailyReport() {
+
+
+    async downloadDailyReport(date = null) {
         try {
-            const response = await this.client.get('daily-report/', {
+            let endpoint = 'report/';
+            if (date) {
+                endpoint = `report/${date}/`;
+            }
+            
+            const response = await this.client.get(endpoint, {
                 responseType: 'blob', // Important for file downloads
             });
+            
             // Create a URL for the blob and trigger download
-            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
             const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', `daily_report_${new Date().toISOString().split('T')[0]}.xlsx`);
+            link.href = blobUrl;
+            const fileName = date ? `daily_report_${date}.xlsx` : `daily_report_${new Date().toISOString().split('T')[0]}.xlsx`;
+            link.setAttribute('download', fileName);
             document.body.appendChild(link);
             link.click();
             link.remove();
-            window.URL.revokeObjectURL(url);
+            window.URL.revokeObjectURL(blobUrl);
         } catch (error) {
             console.error('Error downloading daily report:', error);
             throw error;

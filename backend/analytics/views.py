@@ -1,8 +1,10 @@
 
+
 from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import ValidationError
 
 from django.db.models import Count, Sum, Case, When, Value, CharField, F, IntegerField, Q, DateField
 from django.db.models.functions import TruncDate
@@ -11,6 +13,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment
 import logging
+from datetime import datetime
 
 from games.models import Winner, Ticket, Game, Gift
 from users.models import PointOfSale, CustomUser, DailyPOSAssignment
@@ -205,23 +208,38 @@ class GiftStatisticsView(APIView):
 
 
 
+
 class DailyReportDownloadView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
+    def get(self, request, date=None):
         user = request.user
-        today = timezone.now().date()
         logger = logging.getLogger('django')
+        
+        # Handle date parameter
+        if date:
+            try:
+                # Parse the date string (expecting YYYY-MM-DD format)
+                target_date = datetime.strptime(date, '%Y-%m-%d').date()
+            except ValueError:
+                logger.error(f"DailyReportDownloadView: Invalid date format: {date}")
+                return HttpResponse("Invalid date format. Expected YYYY-MM-DD.", status=400)
+        else:
+            # Default to today's date if no date provided
+            target_date = timezone.now().date()
+        
+        logger.info(f"DailyReportDownloadView: Starting report generation for user {user.username} on {target_date}")
+
 
         try:
-            logger.info(f"DailyReportDownloadView: Starting report generation for user {user.username} on {today}")
+            logger.info(f"DailyReportDownloadView: Starting report generation for user {user.username} on {target_date}")
             
             # Create workbook
             wb = Workbook()
             wb.remove(wb.active) 
 
             # Filter based on user role
-            base_ticket_query = Ticket.objects.filter(game__game_date=today).select_related('agent__point_of_sale', 'game')
+            base_ticket_query = Ticket.objects.filter(game__game_date=target_date).select_related('agent__point_of_sale', 'game')
             if user.role == CustomUser.Roles.SUPERVISOR:
                 base_ticket_query = base_ticket_query.filter(agent__supervisor=user)
 
@@ -229,32 +247,33 @@ class DailyReportDownloadView(APIView):
             if user.role == CustomUser.Roles.SUPERVISOR:
                 base_winner_query = base_winner_query.filter(ticket__agent__supervisor=user)
 
-            # Check if we have any data for today
+            # Check if we have any data for target_date
             tickets_count = base_ticket_query.count()
-            winners_count = base_winner_query.filter(ticket__game__game_date=today).count()
+            winners_count = base_winner_query.filter(ticket__game__game_date=target_date).count()
             
-            logger.info(f"DailyReportDownloadView: Found {tickets_count} tickets and {winners_count} winners for {today}")
+            logger.info(f"DailyReportDownloadView: Found {tickets_count} tickets and {winners_count} winners for {target_date}")
             
-            # If no data exists for today, create empty report with informative message
+            # If no data exists for target_date, create empty report with informative message
             if tickets_count == 0:
-                logger.warning(f"DailyReportDownloadView: No tickets found for {today}")
+                logger.warning(f"DailyReportDownloadView: No tickets found for {target_date}")
                 # Create empty workbook with informative message
                 ws = wb.create_sheet("EMPTY_REPORT")
-                ws['A1'] = f"Daily Report - {today}"
+                ws['A1'] = f"Daily Report - {target_date}"
                 ws['A1'].font = Font(bold=True, size=14)
                 ws['A2'] = "No data available for this date"
                 ws['A3'] = f"Tickets: {tickets_count}, Winners: {winners_count}"
                 
                 response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-                response['Content-Disposition'] = f'attachment; filename=daily_report_{today}.xlsx'
+                response['Content-Disposition'] = f'attachment; filename=daily_report_{target_date}.xlsx'
                 wb.save(response)
                 return response
+
 
             # Sheet 1: EXTRACTION
             ws1 = wb.create_sheet("EXTRACTION")
             ws1['A1'] = "Daily Report - EXTRACTION"
             ws1['A1'].font = Font(bold=True, size=14)
-            ws1['A2'] = f"Date: {today}"
+            ws1['A2'] = f"Date: {target_date}"
             
             # Headers
             headers = ["ANIMATEUR", "DATE", "TIME LOGIN", "", "CODE DETTAILLANT", "JEU", "TRNS", "MONTANT DE LA MISE", "GIFT"]
@@ -292,7 +311,8 @@ class DailyReportDownloadView(APIView):
                     try:
                         # First try daily assignment
                         if hasattr(ticket.agent, 'get_current_pos'):
-                            current_pos = ticket.agent.get_current_pos(today)
+
+                            current_pos = ticket.agent.get_current_pos(target_date)
                             if current_pos:
                                 pos_name = current_pos.name
                         # Fallback to legacy point_of_sale
@@ -329,11 +349,12 @@ class DailyReportDownloadView(APIView):
                 for col_num, value in enumerate(row_data, 1):
                     ws1.cell(row=row_num, column=col_num, value=value)
 
+
             # Sheet 2: RECAP
             ws2 = wb.create_sheet("RECAP")
             ws2['A1'] = "Daily Report - RECAP"
             ws2['A1'].font = Font(bold=True, size=14)
-            ws2['A2'] = f"Date: {today}"
+            ws2['A2'] = f"Date: {target_date}"
             
             # Headers
             recap_headers = ["ANIMATEUR", "DATE", "CODE DETTAILLANT", "TOTAL MONTANT DE MISE", "GIFT NAME", "NUMBER OF GIFT DISTRIBUTED"]
@@ -348,7 +369,8 @@ class DailyReportDownloadView(APIView):
                 .values('agent__username', 'agent__id')
                 .annotate(
                     total_stake=Sum('stake'),
-                    date=Value(today, output_field=DateField())
+
+                    date=Value(target_date, output_field=DateField())
                 )
                 .order_by('agent__username')
             )
@@ -373,7 +395,8 @@ class DailyReportDownloadView(APIView):
                     try:
                         # First try daily assignment
                         if hasattr(agent, 'get_current_pos'):
-                            current_pos = agent.get_current_pos(today)
+
+                            current_pos = agent.get_current_pos(target_date)
                             if current_pos:
                                 pos_name = current_pos.name
                         # Fallback to legacy point_of_sale
@@ -383,7 +406,8 @@ class DailyReportDownloadView(APIView):
                         logger.warning(f"DailyReportDownloadView: Error getting POS for agent {agent.username}: {e}")
                         pass
                     
-                    # Get most common gift name for this agent today
+
+                    # Get most common gift name for this agent on target_date
                     agent_winners = base_winner_query.filter(ticket__agent=agent)
                     gift_name = ""
                     gift_count = 0
@@ -421,19 +445,21 @@ class DailyReportDownloadView(APIView):
                     ws2.cell(row=row_num, column=col_num, value=value)
 
 
+
             # Sheet 3: Winners per POS
             ws3 = wb.create_sheet("Winners per POS")
             ws3['A1'] = "Daily Report - Winners per POS"
             ws3['A1'].font = Font(bold=True, size=14)
-            ws3['A2'] = f"Date: {today}"
+            ws3['A2'] = f"Date: {target_date}"
             ws3['A3'] = "Point of Sale"
             ws3['B3'] = "Winners Count"
             ws3['A3'].font = Font(bold=True)
             ws3['B3'].font = Font(bold=True)
 
+
             try:
                 winners_per_pos = (
-                    base_winner_query.filter(ticket__game__game_date=today)
+                    base_winner_query.filter(ticket__game__game_date=target_date)
                     .values('ticket__agent__point_of_sale__name')
                     .annotate(winners_count=Count('id'))
                     .order_by('-winners_count')
@@ -453,19 +479,21 @@ class DailyReportDownloadView(APIView):
                 ws3.cell(row=4, column=2, value=str(e))
 
 
+
             # Sheet 4: Winners per Range
             ws4 = wb.create_sheet("Winners per Range")
             ws4['A1'] = "Daily Report - Winners per Range"
             ws4['A1'].font = Font(bold=True, size=14)
-            ws4['A2'] = f"Date: {today}"
+            ws4['A2'] = f"Date: {target_date}"
             ws4['A3'] = "Range"
             ws4['B3'] = "Winners Count"
             ws4['A3'].font = Font(bold=True)
             ws4['B3'].font = Font(bold=True)
 
+
             try:
                 winners_per_range = (
-                    base_winner_query.filter(ticket__game__game_date=today)
+                    base_winner_query.filter(ticket__game__game_date=target_date)
                     .annotate(
                         range=Case(
                             When(ticket__stake__gte=GIFT_RANGES['A']['min'], then=Value('A (50+)')),
@@ -493,11 +521,12 @@ class DailyReportDownloadView(APIView):
                 ws4.cell(row=4, column=2, value=str(e))
 
 
+
             # Sheet 5: Tickets Summary
             ws5 = wb.create_sheet("Tickets Summary")
             ws5['A1'] = "Daily Report - Tickets Summary"
             ws5['A1'].font = Font(bold=True, size=14)
-            ws5['A2'] = f"Date: {today}"
+            ws5['A2'] = f"Date: {target_date}"
             ws5['A3'] = "TRNS"
             ws5['B3'] = "Phone Number"
             ws5['C3'] = "Stake"
@@ -532,9 +561,10 @@ class DailyReportDownloadView(APIView):
                 ws5.cell(row=4, column=1, value="Error loading tickets summary data")
                 ws5.cell(row=4, column=2, value=str(e))
 
+
             # Prepare response
             response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-            response['Content-Disposition'] = f'attachment; filename=daily_report_{today}.xlsx'
+            response['Content-Disposition'] = f'attachment; filename=daily_report_{target_date}.xlsx'
             wb.save(response)
             return response
             
@@ -551,9 +581,10 @@ class DailyReportDownloadView(APIView):
             except:
                 logger.error("Could not log user context")
             
+
             # Log query context - only if variables exist
             try:
-                logger.error(f"Query date: {today}")
+                logger.error(f"Query date: {target_date}")
             except:
                 logger.error("Could not log query date")
             
