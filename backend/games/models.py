@@ -35,10 +35,10 @@ class Game(BaseModel):
             quota = Quota.objects.get(day=today)
         except Quota.DoesNotExist:
             quota = Quota.objects.get_or_create(day=today, defaults={
-                'target': 100,
-                'target_a': 20,
-                'target_b': 30,
-                'target_c': 50,
+                'target': 1000,
+                'target_a': 200,
+                'target_b': 300,
+                'target_c': 500,
                 'win_probability': 50.00
             })[0]
 
@@ -71,7 +71,7 @@ class Game(BaseModel):
     def _should_allow_win(self, quota, gift_range, today, is_quatro_plus):
         """
         Determine if a win should be allowed based on:
-        1. Quota limits for the gift range (hard limit)
+        1. Quota limits for the gift range (hard limit) - unless 100% win_probability
         2. Win probability from quota
         3. Gift stock availability (essential)
         """
@@ -81,14 +81,19 @@ class Game(BaseModel):
         if not Gift.objects.filter(range=gift_range, stock_quantity__gt=0).exists():
             return False
 
-        # Check if quota target for this range has been met (hard limit)
-        target_attr = f'target_{gift_range.lower()}'
-        actual_attr = f'actual_{gift_range.lower()}'
-        target = getattr(quota, target_attr, 0)
-        actual = getattr(quota, actual_attr, 0)
+        # If win_probability is 100%, ignore all quota limits - only stock controls wins
+        if quota.win_probability == 100.00:
+            # Allow win as long as stock is available
+            return True
+        else:
+            # Check if quota target for this range has been met (hard limit)
+            target_attr = f'target_{gift_range.lower()}'
+            actual_attr = f'actual_{gift_range.lower()}'
+            target = getattr(quota, target_attr, 0)
+            actual = getattr(quota, actual_attr, 0)
 
-        if actual >= target:
-            return False  # Quota for this range is already met
+            if actual >= target:
+                return False  # Quota for this range is already met
 
         # Check win probability
         probability = float(quota.win_probability)
