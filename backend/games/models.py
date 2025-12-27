@@ -39,7 +39,7 @@ class Game(BaseModel):
                 'target_a': 200,
                 'target_b': 300,
                 'target_c': 500,
-                'win_probability': 50.00
+                'win_probability': 100.00
             })[0]
 
         # Determine gift range based on stake
